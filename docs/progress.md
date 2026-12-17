@@ -32,6 +32,8 @@ Last updated: 2026-12-17
 
 ## Changelog
 
+- **2026-12-17, comprehensive question bank.** Every lecture now has a bank deep enough to test the whole lecture after studying it: L1–L12 at 7–8 questions each (was 3–4), plus 36 for TLS — 131 in total. Lecture 4 (SQL injection) now has its own 7-question bank, grounded in the lecture notes (login bypass as the first returned row, the true/false pair vs a quote error, ORDER BY column counting, parameterized repair fixing construction not authorization, parameterizing LIKE, UNION requirements). Every question validated: options/why lengths match, answers in range.
+
 - **2026-12-17, TLS final added.** Scope change: Ch17 TLS is now IN scope (it is the final — a 5-mark report + a 15-mark closed-book MCQ, per Assignment.pdf). New sheet `#/sheet/tls` (topic `tls`, shown as "Chapter 17"): handshake + record-protocol diagrams, an interactive TLS 1.2 vs 1.3 table, the 9 report parts as exam tabs, deep-dive confusions/attacks. 36 TLS MCQs (5 options A–E, the assignment format) in the quiz, every item on the assignment checklist. A "Final exam" banner on the home page. Report itself is the student's own work — not written here.
 
 - **2026-12-17, question bank.** `#/quiz`: 38 exam-style questions (scenario, one best answer A–D, one-line model justification, and why each other option is wrong), for every lecture except L4. Lecture filter + per-question reveal + a correct/answered tally; deep link `#/quiz/<lec>`. Each sheet links to its own lecture's questions. L5 and L10 wrote without a safety block this time; L4 stays out by design.
