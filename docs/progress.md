@@ -3,7 +3,7 @@
 Last updated: 2026-12-17
 
 ## Now
-**v2 is live** (all 12 sheets). XSS has Stored / Reflected / DOM diagrams; SQLi has Login bypass / UNION / Boolean scenarios. Content checked against the professor's notes. The MCQ question bank is on hold. The future roadmap (request inspector, concept map, exam simulation, tracking, labs, spaced repetition) is under discussion, not started.
+**v2 is live** (all 12 sheets). XSS has Stored / Reflected / DOM diagrams; SQLi has Login bypass / UNION / Boolean scenarios. Content checked against the professor's notes. The MCQ question bank is on hold. From the roadmap: Connections page + per-sheet block, an Inspector (request / response / server log tabs) on the L6–L8 diagrams, and a self-rating (“How sure are you?”) feeding the map and the review page. Not done: exam simulation (blocked), full attack labs, spaced repetition.
 
 ## Phases
 - [x] Phase 0: first version (blueprint map + full SQLi sheet), published
@@ -31,6 +31,8 @@ Last updated: 2026-12-17
 | Disk encryption (LUKS) | 12 | done (unlock, stolen laptop, Argon2id) | done (real PBKDF2 key slots: add/change/kill) | done | done | no |
 
 ## Changelog
+
+- **2026-12-17, roadmap (light).** `#/connections`: 12 cross-lecture ideas as a grid (ideas × lectures) with details, also folded on every sheet. Journey steps accept `inspect: [{tab, code}]`; used on access, auth and misconfig. Self-rating per sheet (`attack-surface:confidence`), shown on map chips and as "Revise these first" on the review page.
 
 - **2026-12-17, notes pass.** XSS: type selector with Stored, Reflected and DOM diagrams (each normal / attack / fix). SQLi: scenario selector with Login bypass, UNION (ORDER BY count, marker positions) and Boolean (true/false pair, the "term that matches nothing" trap). The lab database now matches the lecture-4 fixture (logins ids 7–12, no admin, separate staff table); a team_1 wildcard regression case was added. Review page: facts added from the student notes (L3, L5, L6, L7, L11, L12, L9), and tables scroll on phones. Beyond the Lecture added to foundations, recon, xss, sqlmap and modes.
 - **2026-12-16:** v1 published: blueprint map, SQLi sheet with a real in-browser database, labs checked against the lecture.

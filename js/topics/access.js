@@ -2,6 +2,24 @@
 import { buildSheet, note, code, mistakes } from '../lib/sheet.js';
 import { $, $$, esc } from '../lib/util.js';
 
+
+// Inspector views (illustrative headers): request, response, and what the server decided.
+const INS_REQ = (id) => `GET /grades?id=${id} HTTP/1.1\nHost: portal.course.edu\nCookie: session=7f3a…   <- Ali's session, unchanged`;
+const INS_OK = [
+  { tab: 'Request', code: INS_REQ(1) },
+  { tab: 'Response', code: 'HTTP/1.1 200 OK\nContent-Type: text/html\n\nGrades for student 1 (Ali): B+, A-' },
+  { tab: 'Server decision', code: 'identity: session -> user 1 (Ali)\naction:   read grades\nobject:   student 1, owner = 1\nresult:   ALLOW (own record)' },
+];
+const INS_BAD = [
+  { tab: 'Request', code: INS_REQ(3) },
+  { tab: 'Response', code: 'HTTP/1.1 200 OK\nContent-Type: text/html\n\nGrades for student 3 (Sara): …' },
+  { tab: 'Server decision', code: 'identity: session -> user 1 (Ali)\naction:   read grades\nobject:   student 3, owner = 3\nresult:   ALLOW  <- ownership never checked\n\nThe 200 alone is not the evidence: the body shows\nprivate data under the wrong identity.' },
+];
+const INS_FIX = [
+  { tab: 'Request', code: INS_REQ(3) },
+  { tab: 'Response', code: 'HTTP/1.1 403 Forbidden\n\nYou can only view your own grades.' },
+  { tab: 'Server decision', code: 'identity: session -> user 1 (Ali)\naction:   read grades\nobject:   student 3, owner = 3\nresult:   DENY (403: logged in, not permitted)\n\nNot 401: Ali IS logged in. A redirect to login would\nmean the session expired and the check never ran.' },
+];
 const d = (t) => `<span class="u-data">${esc(t)}</span>`;
 const c = (t) => `<span class="u-code">${esc(t)}</span>`;
 const ALI = { kind: 'student', name: 'Ali' };
@@ -39,7 +57,7 @@ const journey = {
           inside: { label: 'The SQL (prepared, safe from injection)', code: 'SELECT course, grade FROM grades\nWHERE student_id = <span class="ph">?</span>    -- bound: 1' } },
         { from: 'db', to: 'server', kind: 'res', title: 'Ali’s rows come back', by: 'db', mood: 'calm', say: 'Here are student 1’s grades.',
           inside: { label: 'Rows', code: rows(1) } },
-        { from: 'server', to: 'client', kind: 'res', title: 'Ali sees their grades', by: 'client', tone: 'good', say: 'B+ and A-. Not bad!',
+        { inspect: INS_OK, from: 'server', to: 'client', kind: 'res', title: 'Ali sees their grades', by: 'client', tone: 'good', say: 'B+ and A-. Not bad!',
           verdict: { tone: 'good', text: 'Normal: the owner reads their own private record.' } },
       ],
     },
@@ -58,7 +76,7 @@ const journey = {
           inside: { label: 'The SQL', code: 'SELECT course, grade FROM grades\nWHERE student_id = <span class="ph">?</span>    -- bound: 3' } },
         { from: 'db', to: 'server', kind: 'res', title: 'Sara’s rows come back', by: 'db', mood: 'calm', say: 'Here are student 3’s grades.',
           inside: { label: 'Rows', code: rows(3) } },
-        { from: 'server', to: 'client', kind: 'atk', title: 'Ali reads Sara’s private grades', by: 'client', mood: 'shocked', tone: 'bad', say: 'Wait… these are Sara’s grades!',
+        { inspect: INS_BAD, from: 'server', to: 'client', kind: 'atk', title: 'Ali reads Sara’s private grades', by: 'client', mood: 'shocked', tone: 'bad', say: 'Wait… these are Sara’s grades!',
           verdict: { tone: 'bad', text: 'Horizontal access-control failure (IDOR): another user’s private data, same privilege level.' } },
       ],
     },
@@ -73,7 +91,7 @@ const journey = {
         { at: 'server', kind: 'atk', title: 'The server checks ownership first', mood: 'calm', tone: 'good', say: 'You are Ali (1). You asked for 3. 1 ≠ 3: <b>denied</b>.',
           text: 'The identity comes from the <b>server session</b>, never from the URL. The database is never even asked.',
           inside: { label: 'The check', code: 'if ($requestedId !== $viewerId) {\n    http_response_code(403); exit;\n}' } },
-        { from: 'server', to: 'client', kind: 'res', title: 'Ali gets 403 Forbidden', by: 'client', mood: 'worried', tone: 'good', say: 'Forbidden. Only my own grades, then.',
+        { inspect: INS_FIX, from: 'server', to: 'client', kind: 'res', title: 'Ali gets 403 Forbidden', by: 'client', mood: 'worried', tone: 'good', say: 'Forbidden. Only my own grades, then.',
           inside: { label: 'The HTTP response', code: 'HTTP/1.1 403 Forbidden' },
           verdict: { tone: 'good', text: 'Denied, with no private data. And Ali’s own grades (id=1) still work.' } },
       ],

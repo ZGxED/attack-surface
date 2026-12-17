@@ -2,6 +2,7 @@
 import { buildSheet, note, code, mistakes } from '../lib/sheet.js';
 import { $, $$, esc } from '../lib/util.js';
 
+
 const d = (t) => `<span class="u-data">${esc(t)}</span>`;
 const c = (t) => `<span class="u-code">${esc(t)}</span>`;
 const SHOP = { kind: 'student', name: 'Shopper' };
@@ -21,6 +22,19 @@ ConnectionBuilder.from("org.postgresql.Driver", "postgres",
     "postgres", "<span class="u-code">s3cr3t-db-password</span>")`;
 
 // ------------------------------------------------------------- follow the request (everyone)
+// Inspector views (illustrative): the public response vs. what stays in the protected log.
+const INS_BAD = [
+  { tab: 'Request', code: 'GET /product?productId=example HTTP/1.1\nHost: shop.example' },
+  { tab: 'Response', code: TRACE },
+  { tab: 'What it proves', code: 'Proves:   disclosure (paths, classes, framework version)\nDoes NOT: code execution, or that the version is vulnerable' },
+];
+const INS_FIX = [
+  { tab: 'Response (bad ID)', code: 'HTTP/1.1 400 Bad Request\nX-Content-Type-Options: nosniff\nContent-Security-Policy: frame-ancestors \'none\'\n\nInvalid product ID.' },
+  { tab: 'Response (.bak)', code: 'GET /backup/ProductTemplate.java.bak HTTP/1.1\n\nHTTP/1.1 404 Not Found' },
+  { tab: 'Protected log', code: 'validation: productId="example" is not a positive integer -> 400\n(an unexpected failure would be: generic 500 + a reference,\n with the details only here)' },
+  { tab: 'Normal use', code: 'GET /product?productId=1 HTTP/1.1\n\nHTTP/1.1 200 OK   <- the product page still works' },
+];
+
 const journey = {
   nodes: [
     { id: 'client', kind: 'student', name: 'Browser', sub: 'visiting the shop', zone: 'client' },
@@ -51,7 +65,7 @@ const journey = {
         { from: 'web', to: 'app', kind: 'atk', title: 'Passed to the application', by: 'web', mood: 'calm', say: 'For the application.' },
         { at: 'app', kind: 'atk', title: 'The code crashes', mood: 'shocked', tone: 'bad', say: '“example” isn’t a number! I’ll just print the whole error…',
           text: 'Nobody validated the input, and debug output is on in production.' },
-        { from: 'web', to: 'client', kind: 'atk', title: 'The stack trace reaches the attacker', by: 'client', mood: 'happy', tone: 'bad', say: 'File paths, class names, and the exact framework version!',
+        { inspect: INS_BAD, from: 'web', to: 'client', kind: 'atk', title: 'The stack trace reaches the attacker', by: 'client', mood: 'happy', tone: 'bad', say: 'File paths, class names, and the exact framework version!',
           inside: { label: 'The response', code: esc(TRACE) },
           verdict: { tone: 'bad', text: 'Information disclosure. Limit: it helps identify the technology; it does not prove code execution.' } },
       ],
@@ -83,7 +97,7 @@ const journey = {
         { at: 'web', kind: 'res', title: 'The file isn’t there any more', mood: 'calm', tone: 'good', say: 'Only the reviewed public files are in my folder. 404.',
           text: 'Disabling the listing alone is not enough: a known file name still works. The artifact must be <b>removed</b>, and the leaked password <b>rotated</b>.',
           inside: { label: 'The response', code: 'HTTP/1.1 404 Not Found' } },
-        { from: 'web', to: 'client', kind: 'res', title: 'Nothing useful leaks', by: 'client', mood: 'worried', tone: 'good', say: 'Nothing to learn here.',
+        { inspect: INS_FIX, from: 'web', to: 'client', kind: 'res', title: 'Nothing useful leaks', by: 'client', mood: 'worried', tone: 'good', say: 'Nothing to learn here.',
           verdict: { tone: 'good', text: 'Blocked, and product 1 still loads normally.' } },
       ],
     },

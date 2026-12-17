@@ -1,11 +1,13 @@
 // Home page: coloured zones (attacker → client → server → internal) + crypto corner.
 import { TOPICS, ZONES } from './topics/index.js';
 import { character } from './lib/characters.js';
-import { $, $$, esc, getDone, reducedMotion } from './lib/util.js';
+import { $, $$, esc, getDone, getConf, reducedMotion } from './lib/util.js';
 
+const CONF_STATE = { shaky: 'Shaky', ok: 'Getting there', sure: 'Confident' };
 function chip(t, done) {
-  const state = done.has(t.id) ? 'Studied' : t.ready ? 'Open' : 'Soon';
-  const cls = ['chip', `z-${t.zone}`, t.ready ? 'is-ready' : 'is-soon', done.has(t.id) ? 'is-done' : ''].join(' ');
+  const conf = getConf()[t.id];
+  const state = conf ? CONF_STATE[conf] : done.has(t.id) ? 'Studied' : t.ready ? 'Open' : 'Soon';
+  const cls = ['chip', `z-${t.zone}`, t.ready ? 'is-ready' : 'is-soon', done.has(t.id) ? 'is-done' : '', conf ? `conf-${conf}` : ''].join(' ');
   return `<a class="${cls}" href="#/sheet/${t.id}">
     <span class="chip-num" aria-hidden="true">${done.has(t.id) ? '✓' : `L${t.lecture}`}</span>
     <span class="chip-body"><span class="chip-title">${esc(t.short)}</span><span class="chip-sub">Lecture ${t.lecture}</span></span>
@@ -99,6 +101,15 @@ export function renderHome(main) {
         <p>All 12 lectures in one printable review: key facts, tables and easily confused pairs.</p>
       </div>
       <span class="btn btn--primary go">Open the review</span>
+    </a>
+
+    <a class="start z-cx" href="#/connections">
+      <svg class="char" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M16 18 L46 24 L22 46 L48 48" fill="none" stroke="#A8AED6" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="18" r="7" fill="#2DD4E8"/><circle cx="46" cy="24" r="7" fill="#A78BFA"/><circle cx="22" cy="46" r="7" fill="#FBBF24"/><circle cx="48" cy="48" r="7" fill="#F472B6"/></svg>
+      <div>
+        <h2>Connections</h2>
+        <p>Twelve ideas that come back across the lectures, and where each one appears.</p>
+      </div>
+      <span class="btn btn--primary go">See the connections</span>
     </a>
     </div>
 
@@ -211,7 +222,7 @@ function cryptoCard(t, done) {
     <div>
       <h3>${esc(t.title)}</h3>
       <p>${esc(t.blurb)}</p>
-      <span class="chip-state">Lecture ${t.lecture}, ${done.has(t.id) ? 'studied' : t.ready ? 'open' : 'soon'}</span>
+      <span class="chip-state">Lecture ${t.lecture}, ${getConf()[t.id] ? CONF_STATE[getConf()[t.id]].toLowerCase() : done.has(t.id) ? 'studied' : t.ready ? 'open' : 'soon'}</span>
     </div>
   </a>`;
 }

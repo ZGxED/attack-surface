@@ -2,6 +2,21 @@
 import { buildSheet, note, code, mistakes } from '../lib/sheet.js';
 import { $, $$, esc } from '../lib/util.js';
 
+
+// Inspector views (illustrative): the final reset request, its response, the server's record.
+const INS_OK = [
+  { tab: 'Response', code: 'HTTP/1.1 302 Found\nLocation: /login' },
+  { tab: 'Server log', code: 'reset: token hash found -> account wiener, purpose reset,\n       unused, not expired\nwrite: password of wiener (account taken from the TOKEN)\n       token marked used, in the same transaction' },
+];
+const INS_BAD = [
+  { tab: 'Reset response', code: 'HTTP/1.1 302 Found\nLocation: /login' },
+  { tab: 'Then: login as carlos', code: 'POST /login HTTP/1.1\n\nusername=carlos&amp;password=(the attacker’s new password)\n\nHTTP/1.1 302 Found\nSet-Cookie: session=…; Secure; HttpOnly; SameSite=Lax\nLocation: /my-account?id=carlos' },
+  { tab: 'Server log', code: 'reset: token = (empty), never validated\nwrite: password of carlos (account taken from the FORM)\n\nThe evidence is the real effect: logging in as carlos.\nA 302 or 200 on the reset alone proves nothing.' },
+];
+const INS_FIX = [
+  { tab: 'Response', code: 'HTTP/1.1 400 Bad Request\n\nInvalid or expired link.' },
+  { tab: 'Server log', code: 'reset: token hash lookup -> 0 rows\nresult: reject, NO write\ncarlos: password unchanged' },
+];
 const d = (t) => `<span class="u-data">${esc(t)}</span>`;
 const c = (t) => `<span class="u-code">${esc(t)}</span>`;
 const WIENER = { kind: 'student', name: 'wiener' };
@@ -35,7 +50,7 @@ const journey = {
         { from: 'db', to: 'server', kind: 'res', title: 'The token belongs to wiener', by: 'db', mood: 'calm', tone: 'good', say: 'Valid: account <b>wiener</b>, purpose reset, unused, not expired.',
           inside: { label: 'Token record', code: ' account | purpose | expires | used\n---------+---------+---------+-----\n wiener  | reset   | 12:40   | no' } },
         { at: 'server', kind: 'res', title: 'Change the password, use up the token', mood: 'calm', say: 'Changing <b>wiener</b>’s password (from the token, not the form) and marking the token used.' },
-        { from: 'server', to: 'client', kind: 'res', title: 'Done', by: 'client', tone: 'good', say: 'Password changed. I can log in again.',
+        { inspect: INS_OK, from: 'server', to: 'client', kind: 'res', title: 'Done', by: 'client', tone: 'good', say: 'Password changed. I can log in again.',
           verdict: { tone: 'good', text: 'Normal recovery: a valid proof for an account changes only that account.' } },
       ],
     },
@@ -51,7 +66,7 @@ const journey = {
           text: 'The final write never validates the token. It takes the target account from the <b>posted username</b>.' },
         { from: 'server', to: 'db', kind: 'atk', title: 'Carlos’s password is replaced', by: 'server', say: 'Update the password for carlos.',
           inside: { label: 'The SQL', code: `UPDATE users SET password_hash = <span class="ph">?</span>\nWHERE username = <span class="ph">?</span>    -- bound: ${c('carlos')}` } },
-        { from: 'server', to: 'client', kind: 'atk', title: 'The attacker logs in as Carlos', by: 'client', mood: 'happy', tone: 'bad', say: 'New browser, log in as carlos with my password… I’m in.',
+        { inspect: INS_BAD, from: 'server', to: 'client', kind: 'atk', title: 'The attacker logs in as Carlos', by: 'client', mood: 'happy', tone: 'bad', say: 'New browser, log in as carlos with my password… I’m in.',
           verdict: { tone: 'bad', text: 'Account takeover through recovery: no guessing, no token prediction. The proof simply wasn’t required.' } },
       ],
     },
@@ -65,7 +80,7 @@ const journey = {
         { from: 'server', to: 'db', kind: 'atk', title: 'The server looks up the token first', by: 'server', mood: 'calm', say: 'Show me the record for this token.',
           inside: { label: 'Look up the token’s hash', code: 'SELECT account_id, purpose, expires_at, used\nFROM reset_tokens WHERE token_hash = <span class="ph">?</span>' } },
         { from: 'db', to: 'server', kind: 'res', title: 'No such token', by: 'db', mood: 'calm', say: 'Nothing matches. (0 rows)' },
-        { from: 'server', to: 'client', kind: 'res', title: 'Rejected', by: 'client', mood: 'worried', tone: 'good', say: 'Invalid or expired link. Carlos’s password didn’t change.',
+        { inspect: INS_FIX, from: 'server', to: 'client', kind: 'res', title: 'Rejected', by: 'client', mood: 'worried', tone: 'good', say: 'Invalid or expired link. Carlos’s password didn’t change.',
           text: 'Even with a <em>valid</em> token for wiener plus <code>username=carlos</code>, the server would change only wiener: the posted username has no authority.',
           verdict: { tone: 'good', text: 'Blocked, and a normal reset with a real token still works.' } },
       ],

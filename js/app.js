@@ -1,7 +1,8 @@
-// Router: "#/" is the home map, "#/sheet/<id>" a topic sheet, "#/review" the one-page review.
+// Router: "#/" is the home map, "#/sheet/<id>" a topic sheet, "#/review" the one-page review, "#/connections" the ideas map.
 import { byId } from './topics/index.js';
 import { renderHome } from './map.js';
 import { renderReview } from './review.js';
+import { renderConnections } from './connections.js';
 import { renderSheetShell } from './lib/sheet.js';
 import { $, esc } from './lib/util.js';
 
@@ -39,6 +40,9 @@ function route() {
   } else if (location.hash.startsWith('#/review')) {
     document.title = 'Night before the exam | Attack Surface';
     renderReview(main);
+  } else if (location.hash.startsWith('#/connections')) {
+    document.title = 'Connections | Attack Surface';
+    renderConnections(main);
   } else {
     document.title = 'Attack Surface';
     renderHome(main);

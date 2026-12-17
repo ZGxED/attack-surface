@@ -3,7 +3,8 @@
 import { TOPICS, ZONES } from '../topics/index.js';
 import { character } from './characters.js';
 import { journeyHTML, mountJourney } from './journey.js';
-import { $, $$, esc, getDone, setDone } from './util.js';
+import { $, $$, esc, getDone, setDone, getConf, setConf, CONF_LEVELS } from './util.js';
+import { connectionsHTML } from '../connections.js';
 
 const ZONE_CHAR = { start: 'student', attacker: 'attacker', client: 'student', server: 'server', internal: 'database', crypto: 'service' };
 
@@ -80,6 +81,11 @@ export function buildSheet(body, topic, spec) {
       <div class="fold-body deep-body">${deepHTML(spec.deep)}</div>
     </details>
 
+    ${connectionsHTML(topic.id) ? `<details class="fold" data-fold="cx">
+      <summary><h2>Connections</h2><span class="level level--easy">everyone</span><span class="aside">Where this lecture’s ideas come back in other lectures</span><span class="chev" aria-hidden="true">+</span></summary>
+      <div class="fold-body">${connectionsHTML(topic.id)}</div>
+    </details>` : ''}
+
     <div class="memory" role="note" aria-label="Memory line">
       <span class="m-tag">Remember</span>
       <p class="m-line">${spec.memory}</p>
@@ -87,6 +93,10 @@ export function buildSheet(body, topic, spec) {
 
     <div class="sheet-foot">
       <button class="btn done-toggle" type="button" aria-pressed="false">Mark as studied</button>
+      <div class="conf" role="group" aria-label="How sure are you about this lecture?">
+        <span class="conf-lbl">How sure are you?</span>
+        ${CONF_LEVELS.map(([v, l]) => `<button type="button" class="conf-btn" data-conf="${v}" aria-pressed="false">${l}</button>`).join('')}
+      </div>
       <span class="spacer"></span>
       ${nextLink(topic)}
     </div>`;
@@ -127,6 +137,17 @@ export function buildSheet(body, topic, spec) {
 
   wireStepper(body);
   wireDone(body, topic);
+  wireConf(body, topic);
+}
+
+function wireConf(body, topic) {
+  const btns = $$('[data-conf]', body);
+  const paint = () => { const v = getConf()[topic.id]; btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.conf === v))); };
+  btns.forEach((b) => b.addEventListener('click', () => {
+    setConf(topic.id, getConf()[topic.id] === b.dataset.conf ? null : b.dataset.conf);
+    paint();
+  }));
+  paint();
 }
 
 function nextLink(topic) {

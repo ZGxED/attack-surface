@@ -8,7 +8,8 @@
 //     { at: 'server' } or { from: 'client', to: 'server' },
 //     kind: 'req'|'res'|'atk', title,
 //     say: plain-words speech bubble (the beginner's line), by: node id of the speaker, mood, tone: 'bad'|'good',
-//     text: the explanation, inside: { label, code (HTML) }: the real data, verdict: { tone, text } }
+//     text: the explanation, inside: { label, code (HTML) }: the real data, verdict: { tone, text },
+//     inspect?: [{ tab, code }]: tabbed views of the same moment (request / response / server log) }
 //   ]}],
 //   takeaway: { title, text },
 // }
@@ -16,6 +17,13 @@
 // its own cast, which holds from that step on (e.g. later, the victim opens the page).
 import { character } from './characters.js';
 import { $, $$, esc, reducedMotion } from './util.js';
+
+// Inspector: several views of one moment (request, response, server log…). inspect: [{ tab, code }]
+const inspectorHTML = (views) => `<div class="j-insp">
+  <div class="j-insp-bar" role="tablist" aria-label="Inspector"><span class="j-insp-lbl">Inspector</span>${views.map((v, j) => `<button type="button" role="tab" data-itab="${j}" aria-selected="${j === 0}">${esc(v.tab)}</button>`).join('')}</div>
+  ${views.map((v, j) => `<pre class="query-view j-insp-pane" ${j ? 'hidden' : ''}>${v.code}</pre>`).join('')}
+  <small class="j-insp-note">Headers and log lines are illustrative: real values differ per server.</small>
+</div>`;
 
 const KIND_LABEL = { req: 'request', res: 'response', atk: 'crafted' };
 
@@ -122,6 +130,7 @@ export function mountJourney(root, spec) {
       </div>` : ''}
       ${s.text ? `<p class="j-text">${s.text}</p>` : ''}
       ${s.inside ? `<div class="j-inside"><span class="j-inside-lbl">${esc(s.inside.label || 'Inside the envelope')}</span><pre class="query-view">${s.inside.code}</pre></div>` : ''}
+      ${s.inspect ? inspectorHTML(s.inspect) : ''}
       ${s.verdict ? `<p class="j-verdict is-${s.verdict.tone}">${s.verdict.text}</p>` : ''}`;
     back.disabled = i === 0;
     const k = spec.flows.indexOf(flow);
@@ -138,6 +147,13 @@ export function mountJourney(root, spec) {
     show(0, false);
   }
 
+  pop.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-itab]');
+    if (!t) return;
+    const box = t.closest('.j-insp');
+    $$('[data-itab]', box).forEach((b) => b.setAttribute('aria-selected', String(b === t)));
+    $$('.j-insp-pane', box).forEach((p, j) => { p.hidden = String(j) !== t.dataset.itab; });
+  });
   tabs.forEach((t) => t.addEventListener('click', () => pick(t.dataset.flow)));
   next.addEventListener('click', () => {
     if (i < flow.steps.length - 1) return show(i + 1);

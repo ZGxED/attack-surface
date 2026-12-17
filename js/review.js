@@ -1,6 +1,7 @@
 // "Night before the exam": one compact, printable page for all 12 lectures.
 // Every fact here comes from the lecture pages, which were checked against the slides.
-import { esc } from './lib/util.js';
+import { esc, getConf } from './lib/util.js';
+import { TOPICS } from './topics/index.js';
 
 const L = (id, n, title, memory, body) => ({ id, n, title, memory, body });
 const t = (head, rows) => `<table class="rv-t">${head ? `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -197,6 +198,16 @@ const CONFUSED = t(['Easily confused', 'The difference'], [
   ['MK vs passphrase', 'Encrypts the disk vs only unwraps the MK'],
 ]);
 
+// Topics the student marked "Shaky" or "Getting there" on their sheets (this browser only).
+function shakyHTML() {
+  const conf = getConf();
+  const weak = TOPICS.filter((t) => conf[t.id] === 'shaky' || conf[t.id] === 'ok')
+    .sort((a, b) => (conf[a.id] === 'shaky' ? 0 : 1) - (conf[b.id] === 'shaky' ? 0 : 1) || a.lecture - b.lecture);
+  if (!weak.length) return `<p class="rv-shaky rv-shaky--empty">Tip: rate each lecture with “How sure are you?” at the bottom of its page. Your shaky ones will be listed here first.</p>`;
+  return `<div class="rv-shaky"><strong>Revise these first</strong> (your own ratings):
+    ${weak.map((t) => `<a class="conf-tag conf-${conf[t.id]}" href="#/sheet/${t.id}">L${t.lecture} ${esc(t.short)}</a>`).join(' ')}</div>`;
+}
+
 export function renderReview(main) {
   main.innerHTML = `
   <article class="review">
@@ -205,7 +216,9 @@ export function renderReview(main) {
       <h1>Night before the exam</h1>
       <p>All 12 lectures in one place: the facts worth remembering, not whole lectures (about 4 printed pages). Each title opens the full lecture page.</p>
       <button class="btn btn--primary" type="button" data-print>Print or save as PDF</button>
+      <a class="btn" href="#/connections">Ideas that cross lectures</a>
     </header>
+    ${shakyHTML()}
     <div class="rv-grid">
       ${LECTURES.map((l) => `
         <section class="rv-card">

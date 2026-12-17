@@ -28,3 +28,16 @@ export function setDone(id, on) {
   try { localStorage.setItem(KEY, JSON.stringify([...s])); } catch { /* private mode: ignore */ }
   return s;
 }
+
+// ---- self-rating per topic ("How sure are you?"), stored only in this browser ----
+const CONF = 'attack-surface:confidence';
+export const CONF_LEVELS = [['shaky', 'Shaky'], ['ok', 'Getting there'], ['sure', 'Confident']];
+export function getConf() {
+  try { return JSON.parse(localStorage.getItem(CONF) || '{}'); } catch { return {}; }
+}
+export function setConf(id, level) {
+  const c = getConf();
+  if (level) c[id] = level; else delete c[id];
+  try { localStorage.setItem(CONF, JSON.stringify(c)); } catch { /* private mode: ignore */ }
+  return c;
+}
