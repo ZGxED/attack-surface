@@ -148,6 +148,7 @@ const tryIt = {
       return { i: -1, out };
     };
     const busy = (on) => $$('[data-act]', el).forEach((b) => { b.disabled = on; });
+    draw(); mark(); // show the slot table at once, before the keys are derived
     (async () => {
       busy(true);
       digest = await deriveKey(String.fromCharCode(...MK), dSalt, 1000);

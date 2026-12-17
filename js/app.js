@@ -8,7 +8,7 @@ import { renderConnections } from './connections.js';
 import { renderQuiz } from './questions.js';
 import { renderPlan } from './plan.js';
 import { renderSheetShell } from './lib/sheet.js';
-import { $, $$, esc } from './lib/util.js';
+import { $, $$, esc, setLast } from './lib/util.js';
 
 const main = $('#main');
 
@@ -26,6 +26,7 @@ function openExamTab(tabKey) {
 async function renderTopic(id, tabKey) {
   const topic = byId(id);
   if (!topic) { location.hash = '#/'; return; }
+  setLast(location.hash); // remember for "Continue where you left off"
   document.title = `${topic.title} | Attack Surface`;
   const body = renderSheetShell(main, topic);
   if (!topic.ready) {

@@ -98,7 +98,7 @@ const tryIt = {
       prep.textContent = `Prepared statement: ${prepared ? 'on' : 'off'}`;
       paint();
     });
-    getDB().then(paint);
+    paint(); // render the query from the default value immediately (don't wait for the DB)
     mark();
   },
 };

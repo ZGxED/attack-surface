@@ -3,7 +3,7 @@
 import { esc, getConf } from './lib/util.js';
 import { TOPICS } from './topics/index.js';
 
-const L = (id, n, title, memory, body) => ({ id, n, title, memory, body });
+const L = (id, n, title, memory, body, badge) => ({ id, n, title, memory, body, badge });
 const t = (head, rows) => `<table class="rv-t">${head ? `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const ul = (items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
 
@@ -148,6 +148,30 @@ const LECTURES = [
       'Hidden volumes (VeraCrypt) give deniability; LUKS doesn’t. NBDE: Tang (stateless) + Clevis; Tang never sees the key; <code>sss</code> pin for M-of-N.',
       'NBDE doesn’t stop someone who has the disk and can reach Tang, or who takes a running server. Header backup: no header = data gone; an old backup still opens with an old passphrase. <code>--key-size 512</code> for AES-256 because XTS uses two 256-bit keys.',
     ])}`),
+  L('tls', 17, 'TLS (Chapter 17)', 'The handshake agrees who you talk to and which keys; the Record Protocol protects every message (MAC, then encrypt). Session = reusable parameters, connection = one link.', `
+    ${t(['Threat (Table 17.1)', 'Countermeasure'], [
+      ['Integrity', 'Cryptographic checksums'],
+      ['Confidentiality', 'Encryption, web proxies'],
+      ['Denial of service', 'Difficult to prevent'],
+      ['Authentication', 'Cryptographic techniques'],
+    ])}
+    ${ul([
+      '<b>Where to add security (Fig 17.1):</b> network (IPsec, <i>transparent</i>), transport (SSL/TLS), application (Kerberos, S/MIME, <i>tailored</i>). TLS evolved from SSL and runs on <b>TCP</b>.',
+      '<b>Session</b> (made by the handshake) vs <b>connection</b> (one temporary link; each belongs to a session); sessions avoid renegotiating per connection. <b>Master secret = 48 bytes (384 bits).</b>',
+      '<b>Record Protocol</b> (confidentiality + integrity), 5 steps: fragment (≤ 2¹⁴) → compress (optional, default null) → <b>add MAC (HMAC, over a sequence number, before encryption)</b> → encrypt (AES-128/256, 3DES-168, RC4-128) → add header. Variable padding hides length; app data is opaque.',
+      '<b>Change Cipher Spec</b> = 1 byte, value 1 (pending → current). <b>Alert</b> = 2 bytes: level (warning 1, fatal 2); a <b>fatal</b> alert closes at once. <code>bad_record_mac</code>, <code>handshake_failure</code> fatal; <code>unsupported_certificate</code> warning.',
+      '<b>Handshake</b> authenticates peers and agrees keys before any data. Message = type (1) + length (3) + content. First cipher-suite element = key exchange; Random = nonce vs replay. <b>Anonymous DH → MITM; ephemeral DH = most secure.</b>',
+      '<b>Keys:</b> pre-master (RSA: client encrypts with the server’s public key; DH: each side computes) → master secret (pre-master + both randoms) → MAC secrets, write keys, IVs. The <b>PRF</b> (on HMAC) expands it.',
+      '<b>Attacks:</b> on the handshake; on record/app-data (<b>BEAST</b> = chosen-plaintext, <b>CRIME</b> = compression → cookie → session hijack); on the PKI; other. DoS floods handshakes.',
+      '<b>TLS 1.3:</b> improves security (fewer features = smaller attack surface). Removes compression, RC4, renegotiation, static RSA/DH, the CCS protocol. Uses DH/ECDH, <b>no RSA key exchange</b> (forward secrecy); <b>1-RTT</b>.',
+      '<b>HTTPS</b> = HTTP over TLS; the padlock means encrypted + server authenticated. Protects <b>encryption, integrity, authentication</b>; encrypts URL, document, forms, cookies, headers. Order: <b>TCP → TLS handshake → HTTP</b>. Close with <code>close_notify</code>; an unexpected TCP close → security warning.',
+    ])}
+    ${t(['Handshake phase', 'Messages (* = optional)'], [
+      ['1', 'client_hello, server_hello'],
+      ['2', 'certificate*, server_key_exchange*, certificate_request*, server_hello_done'],
+      ['3', 'certificate*, client_key_exchange, certificate_verify*'],
+      ['4', 'change_cipher_spec, finished (both sides)'],
+    ])}`, 'Ch 17'),
 ];
 
 const OWASP = t(['Lecture', 'Mapping stated in the slides'], [
@@ -214,7 +238,7 @@ export function renderReview(main) {
     <header class="rv-head">
       <a class="back" href="#/">← Map</a>
       <h1>Night before the exam</h1>
-      <p>All 12 lectures in one place: the facts worth remembering, not whole lectures (about 4 printed pages). Each title opens the full lecture page.</p>
+      <p>12 lectures + Chapter 17 (TLS) in one place: the facts worth remembering, not whole lectures. Each title opens the full page.</p>
       <button class="btn btn--primary" type="button" data-print>Print or save as PDF</button>
       <a class="btn" href="#/connections">Ideas that cross lectures</a>
     </header>
@@ -222,7 +246,7 @@ export function renderReview(main) {
     <div class="rv-grid">
       ${LECTURES.map((l) => `
         <section class="rv-card">
-          <h2><a href="#/sheet/${l.id}"><span>L${l.n}</span>${esc(l.title)}</a></h2>
+          <h2><a href="#/sheet/${l.id}"><span>${esc(l.badge || ('L' + l.n))}</span>${esc(l.title)}</a></h2>
           <p class="rv-mem">${esc(l.memory)}</p>
           ${l.body}
         </section>`).join('')}

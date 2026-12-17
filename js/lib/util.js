@@ -29,6 +29,24 @@ export function setDone(id, on) {
   return s;
 }
 
+// ---- last sheet opened, for "Continue where you left off" ----
+const LAST = 'attack-surface:last';
+export function getLast() { try { return localStorage.getItem(LAST) || ''; } catch { return ''; } }
+export function setLast(hash) { try { localStorage.setItem(LAST, hash); } catch { /* private mode: ignore */ } }
+
+// ---- small one-off flags (e.g. onboarding dismissed) ----
+const FLAGS = 'attack-surface:flags';
+export function getFlag(name) {
+  try { return JSON.parse(localStorage.getItem(FLAGS) || '{}')[name] === true; } catch { return false; }
+}
+export function setFlag(name, on) {
+  try {
+    const f = JSON.parse(localStorage.getItem(FLAGS) || '{}');
+    if (on) f[name] = true; else delete f[name];
+    localStorage.setItem(FLAGS, JSON.stringify(f));
+  } catch { /* private mode: ignore */ }
+}
+
 // ---- self-rating per topic ("How sure are you?"), stored only in this browser ----
 const CONF = 'attack-surface:confidence';
 export const CONF_LEVELS = [['shaky', 'Shaky'], ['ok', 'Getting there'], ['sure', 'Confident']];

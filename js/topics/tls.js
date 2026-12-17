@@ -148,7 +148,7 @@ const exam = [
       ${note('Remember the number', '<p>The <b>master secret is 48 bytes (384 bits)</b>.')}`,
   },
   {
-    key: 'record', title: 'Record, CCS, Alert', sub: 'Parts 3–4',
+    key: 'record', title: 'Record Protocol', sub: 'Part 3',
     html: `
       <p>The <b>Record Protocol</b> gives two services: <b>confidentiality</b> and <b>message integrity</b>. Five steps, in order:</p>
       <ol class="flow-steps" style="max-width:var(--measure)">
@@ -159,7 +159,11 @@ const exam = [
         <li class="is-on">Add header — content type, major/minor version, compressed length</li>
       </ol>
       ${note('Padding', '<p>Added so the length is a multiple of the block size; a <b>variable</b> padding length makes length-based attacks harder.</p>')}
-      ${note('Content types', '<p><code>change_cipher_spec</code>, <code>alert</code>, <code>handshake</code>, <code>application_data</code> (application data is opaque to TLS).</p>')}
+      ${note('Content types', '<p><code>change_cipher_spec</code>, <code>alert</code>, <code>handshake</code>, <code>application_data</code> (application data is opaque to TLS).</p>')}`,
+  },
+  {
+    key: 'ccs', title: 'Cipher Spec & Alert', sub: 'Part 4',
+    html: `
       ${note('Change Cipher Spec', '<p>A single byte with value <b>1</b>. It copies the <b>pending</b> state into the <b>current</b> state (switch to the newly agreed keys).</p>')}
       ${note('Alert Protocol', '<p>Two bytes: a <b>level</b> (warning = 1, fatal = 2) and an alert code. After a <b>fatal</b> alert TLS <b>immediately closes</b> the connection. E.g. <code>bad_record_mac</code> and <code>handshake_failure</code> are fatal; <code>unsupported_certificate</code> is a warning.</p>', 'amber')}`,
   },
@@ -185,9 +189,13 @@ const exam = [
       </ul>`)}`,
   },
   {
-    key: 'crypto', title: 'Keys & attacks', sub: 'Parts 6–7',
+    key: 'keys', title: 'Key computations', sub: 'Part 6',
     html: `
-      ${note('Two stages (no formulas needed)', '<p>First a <b>pre-master secret</b> is established (RSA: client creates and encrypts it; DH: each side computes it). Then both sides compute the <b>master secret</b> from the pre-master secret + the client and server randoms. From the master secret come the <b>write MAC secrets, write keys and IVs</b>. The <b>PRF</b> (built on HMAC) expands a small secret into longer blocks of key material.</p>')}
+      ${note('Two stages (no formulas needed)', '<p>First a <b>pre-master secret</b> is established (RSA: client creates and encrypts it; DH: each side computes it). Then both sides compute the <b>master secret</b> from the pre-master secret + the client and server randoms. From the master secret come the <b>write MAC secrets, write keys and IVs</b>. The <b>PRF</b> (built on HMAC) expands a small secret into longer blocks of key material.</p>')}`,
+  },
+  {
+    key: 'attacks', title: 'Attacks', sub: 'Part 7',
+    html: `
       ${note('Four attack categories', `<ul>
         <li>On the <b>handshake</b> protocol.</li>
         <li>On the <b>record and application-data</b> protocols (BEAST, CRIME).</li>
@@ -197,10 +205,14 @@ const exam = [
       ${note('BEAST, CRIME, DoS', '<p><b>BEAST</b> (Browser Exploit Against SSL/TLS): a <b>chosen-plaintext</b> attack. <b>CRIME</b>: uses <b>data compression</b> to recover web cookies, allowing <b>session hijacking</b>. <b>DoS</b>: floods the server with handshake requests.</p>')}`,
   },
   {
-    key: 'modern', title: 'TLS 1.3 & HTTPS', sub: 'Parts 8–9',
+    key: 'tls13', title: 'TLS 1.3', sub: 'Part 8',
     html: `
       <p>The aim of <b>TLS 1.3</b> was to <b>improve security</b>: removing features means fewer coding errors and a smaller attack surface. Try the comparison table above for the full list. The headline:</p>
-      ${note('TLS 1.3 key points', '<p>Uses <b>Diffie–Hellman / ECDH</b> and <b>does not allow RSA key exchange</b> (if the private key is stolen, every past RSA handshake is exposed; DH/ECDH makes a fresh key each time). Allows a <b>1-RTT</b> handshake: the client sends key-exchange data before the cipher suite is agreed.</p>')}
+      ${note('TLS 1.3 key points', '<p>Uses <b>Diffie–Hellman / ECDH</b> and <b>does not allow RSA key exchange</b> (if the private key is stolen, every past RSA handshake is exposed; DH/ECDH makes a fresh key each time). Allows a <b>1-RTT</b> handshake: the client sends key-exchange data before the cipher suite is agreed.</p>')}`,
+  },
+  {
+    key: 'https', title: 'HTTPS', sub: 'Part 9',
+    html: `
       ${note('HTTPS', '<p>HTTPS is HTTP over TLS; the <b>padlock</b> means the connection to where TLS terminates is encrypted and the server is authenticated. Three protections: <b>encryption, data integrity, authentication</b>. Encrypted parts: the URL, the document, form contents, cookies and HTTP headers.</p>')}
       ${note('Connect and close', '<p>Order: <b>TCP connection → TLS handshake → first HTTP request</b>. Close correctly: each side sends a <code>close_notify</code> alert. If TCP closes without warning, the client should show a <b>security warning</b>.</p>')}`,
   },

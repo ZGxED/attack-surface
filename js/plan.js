@@ -3,6 +3,7 @@
 // place on the TLS sheet (#/sheet/tls~<tab>) and to the matching practice questions.
 import { $, $$, esc } from './lib/util.js';
 import { quizCount } from './questions.js';
+import { EXAM } from './exam.js';
 
 const KEY = 'attack-surface:plan';
 
@@ -41,7 +42,7 @@ const PARTS = [
     [17, 'Explain why padding is added (to reach a block multiple) and why its length varies (to make length-based attacks harder).'],
     [18, 'Name the 4 header fields and the 4 content types, and know that application data is opaque to TLS.'],
   ] },
-  { part: 4, title: 'Change Cipher Spec & Alert', pages: 'pp. 540–541', tab: 'record', items: [
+  { part: 4, title: 'Change Cipher Spec & Alert', pages: 'pp. 540–541', tab: 'ccs', items: [
     [19, 'State that Change Cipher Spec is 1 byte (value 1) and copies the pending state into the current state.'],
     [20, 'State that an Alert is 2 bytes: a level (warning = 1, fatal = 2) and an alert code.'],
     [21, 'State what happens after a fatal alert: TLS closes the connection immediately.'],
@@ -56,23 +57,23 @@ const PARTS = [
     [28, 'Explain the 4 key-exchange methods; know anonymous Diffie–Hellman is open to man-in-the-middle, and ephemeral DH is the most secure option.'],
     [29, 'State the purpose of each message: certificate, server_done, client_key_exchange, certificate_verify, finished.'],
   ] },
-  { part: 6, title: 'Cryptographic computations', pages: 'pp. 547–549', tab: 'crypto', items: [
+  { part: 6, title: 'Cryptographic computations', pages: 'pp. 547–549', tab: 'keys', items: [
     [30, 'Explain the 2 stages: a pre-master secret is established, then both sides compute the master secret.'],
     [31, 'Explain how the pre-master secret is set with RSA (client creates it, encrypts with the server’s public key) and with DH (each side computes it).'],
     [32, 'Name the inputs of the master secret (pre-master + the two randoms) and the keys made from it (write MAC secrets, write keys, IVs).'],
     [33, 'State what the PRF does (expands a small secret into longer key material) and that it is built on HMAC.'],
   ] },
-  { part: 7, title: 'SSL/TLS attacks', pages: 'pp. 549–550', tab: 'crypto', items: [
+  { part: 7, title: 'SSL/TLS attacks', pages: 'pp. 549–550', tab: 'attacks', items: [
     [34, 'Name the 4 attack categories (handshake, record/application data, PKI, other) with one example each.'],
     [35, 'Explain BEAST (a chosen-plaintext attack), CRIME (compression recovers cookies → session hijacking) and the DoS handshake flood.'],
   ] },
-  { part: 8, title: 'TLS 1.3', pages: 'p. 551', tab: 'modern', items: [
+  { part: 8, title: 'TLS 1.3', pages: 'p. 551', tab: 'tls13', items: [
     [36, 'State the aim of TLS 1.3 (improve security) and why features were removed (fewer coding errors, smaller attack surface).'],
     [37, 'List what TLS 1.3 removed: compression, non-AEAD ciphers, static RSA and DH key exchange, the timestamp, renegotiation, the Change Cipher Spec protocol, RC4, and MD5/SHA-224 signatures.'],
     [38, 'Say TLS 1.3 uses DH or ECDH and no RSA key exchange, and why: a stolen private key would expose every past handshake, so a fresh key is negotiated each time.'],
     [39, 'Explain the 1-RTT handshake: the client sends its key-exchange data before the cipher suite is agreed.'],
   ] },
-  { part: 9, title: 'HTTPS', pages: 'pp. 551–552', tab: 'modern', items: [
+  { part: 9, title: 'HTTPS', pages: 'pp. 551–552', tab: 'https', items: [
     [40, 'Define HTTPS and say what the padlock icon means.'],
     [41, 'Name the 3 protections (encryption, data integrity, authentication) and the parts that are encrypted (URL, document, form contents, cookies, HTTP headers).'],
     [42, 'State the connection order: TCP connection → TLS handshake → first HTTP request.'],
@@ -124,10 +125,10 @@ export function renderPlan(main) {
   <div class="wrap plan">
     <a class="back" href="#/">← Back to the map</a>
     <header class="plan-head">
-      <span class="final-tag">Final exam</span>
-      <h1>TLS study plan — Chapter 17</h1>
-      <p class="plan-lede">The exam is closed-book, and <strong>every question comes from this checklist</strong>. Tick each item when you can do it without your notes. Your ticks are saved in this browser.</p>
-      <p class="plan-scope">Scope is §17.1–17.3 (pp. 533–552). SSH (§17.4) is <strong>not</strong> on the exam.</p>
+      <span class="final-tag">${esc(EXAM.planTag)}</span>
+      <h1>${esc(EXAM.planTitle)}</h1>
+      <p class="plan-lede">Topic: <strong>${esc(EXAM.topicName)}</strong>. The exam is closed-book, and <strong>every exam question comes from this checklist</strong> — the scope is §17.1–17.3 (pp. 533–552). Tick each item when you can do it without your notes. Your ticks are saved in this browser.</p>
+      <p class="plan-scope">SSH (§17.4) is <strong>not</strong> on the exam.</p>
       ${meterHTML(ticks)}
       <div class="plan-actions">
         <a class="btn btn--primary" href="#/sheet/tls">Open the TLS sheet</a>

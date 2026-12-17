@@ -1,7 +1,8 @@
 // Home page: coloured zones (attacker → client → server → internal) + crypto corner.
-import { TOPICS, ZONES } from './topics/index.js';
+import { TOPICS, ZONES, byId } from './topics/index.js';
 import { character } from './lib/characters.js';
-import { $, $$, esc, getDone, getConf, reducedMotion } from './lib/util.js';
+import { $, $$, esc, getDone, getConf, reducedMotion, getLast, getFlag, setFlag } from './lib/util.js';
+import { EXAM } from './exam.js';
 
 const CONF_STATE = { shaky: 'Shaky', ok: 'Getting there', sure: 'Confident' };
 function chip(t, done) {
@@ -70,28 +71,53 @@ export function renderHome(main) {
   const C = 2 * Math.PI * 17;
   const start = TOPICS.find((t) => t.zone === 'start');
 
+  const onboarded = getFlag('onboarded');
+  const last = getLast();
+  const lastId = last.startsWith('#/sheet/') ? last.slice('#/sheet/'.length).split('~')[0] : '';
+  const lastTopic = lastId ? byId(lastId) : null;
+
   main.innerHTML = `
   <div class="wrap">
     <header class="home-head">
       <div>
         <h1>Attack Surface</h1>
         <p>Pick a part of the system and see how it gets attacked, and how to stop it.</p>
+        <button class="how-link" type="button" data-how>How to use this site</button>
       </div>
       <span class="spacer"></span>
       <div class="progress-pill" aria-label="Your progress">
         <svg class="progress-ring" viewBox="0 0 42 42" aria-hidden="true"><circle class="bg" cx="21" cy="21" r="17"/><circle class="fg" cx="21" cy="21" r="17" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
-        <span>${done.size} of ${TOPICS.length} studied<small>saved in this browser</small></span>
+        <span>${done.size} of ${TOPICS.length} topics<small>studied · saved in this browser</small></span>
       </div>
     </header>
 
-    <a class="final-banner" href="#/plan">
-      <span class="final-tag">Final exam</span>
+    <section class="onboard" data-onboard ${onboarded ? 'hidden' : ''} aria-label="How to use this site">
+      <button class="onboard-x" type="button" data-how-close aria-label="Close">×</button>
+      <h2>New here? Three steps.</h2>
+      <ol>
+        <li>Pick a lecture from the map below.</li>
+        <li>Read it, watch the animation, try the lab.</li>
+        <li>Answer the questions at the end and mark it studied.</li>
+      </ol>
+      <button class="btn btn--primary" type="button" data-how-got>Got it</button>
+    </section>
+
+    ${lastTopic ? `<a class="resume" href="${esc(last)}">
+      <span class="resume-ic" aria-hidden="true">↩</span>
+      <span>Continue where you left off<small>${esc(lastTopic.title)}</small></span>
+      <span class="btn btn--small go">Resume</span>
+    </a>` : ''}
+
+    ${EXAM.show ? `<a class="final-banner" href="${EXAM.cardHref}">
+      <span class="final-tag">${esc(EXAM.tag)}</span>
       <span class="final-body">
-        <strong>Transport Layer Security (TLS) — Chapter 17</strong>
-        <span>The handshake, the record protocol, TLS 1.3 and HTTPS. Work through the plan — a checklist that links to the exact section for each item, then the practice questions.</span>
+        <strong>${esc(EXAM.cardTitle)}</strong>
+        <span>${esc(EXAM.cardSub)} Work through the plan — a checklist that links to the exact section for each item, then the practice questions.</span>
       </span>
-      <span class="btn btn--primary go">Open the plan</span>
-    </a>
+      <span class="btn btn--primary go">${esc(EXAM.cardCta)}</span>
+    </a>` : ''}
+
+    <p class="covers-all">The final exam covers everything on this site.</p>
 
     <a class="start start--wide z-start" href="#/sheet/${start.id}">
       ${character('student', 'happy', { size: 64, label: 'student' })}
@@ -122,9 +148,10 @@ export function renderHome(main) {
           ${chipsFor('client', null, done)}
         </div>
 
-        <div class="link" data-zone="link-cs" aria-hidden="true">
-          <span class="lbls-top"><span class="link-lbl">HTTPS</span></span>
-          <span class="lbls"><span class="link-lbl is-boundary">B1</span></span>
+        <div class="link" data-zone="link-cs">
+          <span class="lbls-top" aria-hidden="true"><span class="link-lbl">HTTPS</span></span>
+          <span class="lbls" aria-hidden="true"><span class="link-lbl is-boundary">B1</span></span>
+          <a class="link-chip z-crypto" href="#/sheet/tls" aria-label="Chapter 17: TLS — HTTPS lives on this client-to-server connection">Ch 17 · TLS</a>
         </div>
 
         <div class="zone z-server" data-zone="server">
@@ -218,6 +245,18 @@ export function renderHome(main) {
 
   drawPixels(main);
   wireTrace(main);
+  wireOnboard(main);
+}
+
+// The dismissible "how to use" card, and the header link that brings it back.
+function wireOnboard(main) {
+  const card = $('[data-onboard]', main);
+  if (!card) return;
+  const open = () => { card.hidden = false; card.scrollIntoView({ block: 'nearest' }); };
+  const close = (remember) => { card.hidden = true; if (remember) setFlag('onboarded', true); };
+  $('[data-how]', main)?.addEventListener('click', open);
+  $('[data-how-got]', card)?.addEventListener('click', () => close(true));
+  $('[data-how-close]', card)?.addEventListener('click', () => close(true));
 }
 
 function cryptoCard(t, done) {
