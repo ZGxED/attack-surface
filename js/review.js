@@ -46,6 +46,7 @@ const LECTURES = [
       '<b>Validate</b> = right shape? <b>Sanitize</b> = which markup may stay (allow-list library, e.g. DOMPurify)? <b>Encode</b> = display safely here.',
       '<b>CSP</b> (nonces/hashes, no <code>unsafe-inline</code>, Report-Only first) and <b>Trusted Types</b> are layers, not fixes. <b>HttpOnly</b> stops reading the cookie, not acting as the user.',
       '<b>Retest</b> = the same proof on the same path now fails, and honest input still works.',
+      'Traps: “it ran again after a refresh, so it’s stored” (a refresh resends the same URL). Types can overlap: stored delivery + a DOM sink. An echo is a lead, not proof.',
     ])}`),
   L('sqli', 4, 'SQL injection', 'Observe the query. Explain the grammar change. Repair the boundary. Verify the same path.', `
     ${ul([
@@ -66,6 +67,7 @@ const LECTURES = [
       '<b>--threads</b> = concurrency, not requests/second (use <code>--delay</code>).',
       'Metadata: <code>--current-db</code>, <code>--current-user</code> (the DB connection, not the web user), <code>--banner</code> (version, not permissions). <code>-D -T -C</code>, <code>--columns --count</code>.',
       'Retest with <code>--flush-session</code> (<code>--fresh-queries</code> is not the same). App login session ≠ SQLMap’s saved state. A negative result = not confirmed by the selected tests.',
+      'A later command does not inherit earlier options: repeat the profile. A reported DBMS may be forced (<code>--dbms</code>) or resumed, not discovered.',
     ])}`),
   L('access', 6, 'Broken access control', 'Identity is one input. Authorize identity + action + object, on the server, on every request.', `
     ${ul([
@@ -75,6 +77,7 @@ const LECTURES = [
       'A prepared statement stops injection, not cross-user reads: the query must be limited to the permitted object.',
       'Hiding a link does not protect the endpoint. Deny by default; least privilege; the same rule on pages, APIs, downloads and writes.',
       '<b>Verify</b> both allow and deny cases with a valid session (an expected matrix).',
+      'Traps: “changed the id, got 200, so IDOR” (read the body: private data under the wrong identity?). “The retest redirected to login, so it’s fixed” (an expired session never reached the ownership check).',
     ])}`),
   L('auth', 7, 'Authentication failures', 'What proof makes the server accept this request as this account?', `
     ${t(['Mechanism', 'Feature'], [
@@ -90,6 +93,7 @@ const LECTURES = [
       'MFA states: anonymous → MFA pending (restricted) → verified. Password + PIN is one factor type, not MFA.',
       'Enumeration: generic wording, consistent responses and timing. Long account locks let attackers lock users out.',
       'Session rotation at login, server-side expiry, revocation. Cookie flags don’t enforce MFA or ownership.',
+      '<code>auth_epoch</code>: incrementing it revokes old sessions only if central request validation compares it on every request.',
     ])}`),
   L('misconfig', 8, 'Security misconfiguration', 'What does the deployed server expose that the app doesn’t need to?', `
     ${ul([
@@ -110,7 +114,7 @@ const LECTURES = [
     ${ul([
       'Salt: same password → different verifiers; not secret. Cost: each guess is slower. Neither saves a weak password.',
       'Offline guessing makes no login request, so rate limits don’t help.',
-      'Classroom Argon2id: <code>m = 19456 KiB, t = 2, p = 1</code>. <code>password_hash</code> / <code>password_verify</code>; verify first, then <code>password_needs_rehash</code>. <code>PASSWORD_DEFAULT</code> = bcrypt today.',
+      'Classroom Argon2id: <code>m = 19456 KiB, t = 2, p = 1</code>. <code>password_hash</code> / <code>password_verify</code>; verify first, then <code>password_needs_rehash</code>. <code>PASSWORD_DEFAULT</code> = bcrypt today (uses only the first 72 bytes).',
       'An HTTP login page can be altered; credentials POSTed over HTTP are already exposed; a later HTTPS redirect can’t undo it.',
       'HTTPS protects up to TLS termination only. HSTS is learned over HTTPS (first visit unprotected).',
     ])}`),
@@ -127,6 +131,7 @@ const LECTURES = [
     ${ul([
       'ECB: <code>C = E(K, P)</code> per block. Identical blocks → identical ciphertext: only for one-block data (a key).',
       'CBC: <code>C<sub>j</sub> = E(K, P<sub>j</sub> ⊕ C<sub>j−1</sub>)</code>, IV = C<sub>0</sub>: unpredictable and unique, not secret. One bad block affects 2 plaintext blocks.',
+      'Five modes: ECB, CBC, CFB, OFB, CTR. CBC encryption is sequential, decryption can run in parallel; CBC needs padding (e.g. PKCS#7), which CTS avoids. CTR: parallel, precomputable, random access, uses only E (even to decrypt).',
       'CBC-CTS: steals bits from C<sub>N−1</sub>; ciphertext = plaintext length (Kerberos, disks).',
       'CTR: <code>C = P ⊕ E(K, T)</code>. A reused counter leaks P<sub>a</sub> ⊕ P<sub>b</sub>. Malleable: flip a bit, flip the plaintext bit (“Pay $100” → “$900”). Fix: Encrypt-then-MAC with a separate key K<sub>2</sub>.',
       'XTS-AES: <code>T = E(Key2, i) ⊗ α<sup>j</sup></code>; two keys; no authentication (tampering → undetected garbage). BitLocker, FileVault, LUKS.',
@@ -140,6 +145,7 @@ const LECTURES = [
       'Recovery: KDF #1 (~75–80% of work) → decrypt + AF-merge → KDF #2 PBKDF2 digest compare.',
       'AF-splitter: 32 B × 4000 stripes = 128,000 B; destroy any stripe → key gone.',
       'Hidden volumes (VeraCrypt) give deniability; LUKS doesn’t. NBDE: Tang (stateless) + Clevis; Tang never sees the key; <code>sss</code> pin for M-of-N.',
+      'NBDE doesn’t stop someone who has the disk and can reach Tang, or who takes a running server. Header backup: no header = data gone; an old backup still opens with an old passphrase. <code>--key-size 512</code> for AES-256 because XTS uses two 256-bit keys.',
     ])}`),
 ];
 

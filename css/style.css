@@ -696,3 +696,8 @@ dfn[data-def]:hover::after, dfn[data-def]:focus::after {
 .qa-btn[aria-expanded="true"] { background: var(--raised); color: var(--text); }
 .qa-a { margin-top: .7rem; padding: .7rem .9rem; border-left: 3px solid var(--good, #4ADE80); background: rgba(74,222,128,.07); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
 .qa-a small { display: block; color: var(--internal); font-size: .8rem; margin-bottom: .25rem; }
+.j-variants { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin: 0 0 1rem; }
+.j-variants-lbl { font-family: var(--f-head); color: var(--dim); }
+.j-variant-note { flex-basis: 100%; margin: 0; color: var(--dim); max-width: 75ch; }
+.mode-switch button[aria-pressed="true"][data-variant] { background: var(--client); color: var(--bg); }
+@media screen and (max-width: 520px) { .rv-t { display: block; overflow-x: auto; } }

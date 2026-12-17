@@ -1,4 +1,5 @@
-// A real SQLite database running in the page (sql.js), plus a tiny MySQL-flavoured
+// A real SQLite database running in the page (sql.js), seeded like the lecture's fixture
+// (logins ids 7-12, a separate staff table; practice passwords added for the login lab), plus a tiny MySQL-flavoured
 // tokenizer that marks which characters of a query came from the user and what
 // the parser turned them into: string data, SQL code, or comment.
 import { esc } from './util.js';
@@ -8,14 +9,16 @@ let dbPromise = null;
 const FIXTURE = `
 CREATE TABLE logins (id INTEGER PRIMARY KEY, username TEXT, password TEXT, display_name TEXT);
 INSERT INTO logins VALUES
-  (1, 'ali',    'ali-2026',      'Ali Hassan'),
-  (2, 'khalid', 'khalid#pass',   'Khalid Omar'),
-  (3, 'sara',   'sara.secret',   'Sara Mahmoud'),
-  (4, 'admin',  'Adm1n!portal',  'Portal Administrator'),
-  (5, 'o''neil','green-door',    'Sean O''Neil'),
-  (6, 'mona',   'mona_pw_77',    'Mona Adel');
+  (7,  'ali',    'ali-2026',     'Ali Hassan'),
+  (8,  'sara',   'sara.secret',  'Sara Ahmed'),
+  (9,  'khalid', 'khalid#pass',  'Khalid Omar'),
+  (10, 'o''neil','green-door',   'Nora O''Neil'),
+  (11, 'team_1', 'team-one-pw',  'Team One'),
+  (12, 'teamX1', 'team-x-pw',    'Team Example');
+CREATE TABLE staff (id INTEGER PRIMARY KEY, username TEXT, display_name TEXT);
+INSERT INTO staff VALUES (101, 'mona', 'Mona Adel'), (102, 'tarek', 'Tarek Samir');
 CREATE TABLE grades (student_id INTEGER, course_code TEXT, grade TEXT);
-INSERT INTO grades VALUES (1,'CCY3101','B+'),(3,'CCY3101','A'),(2,'CCY3101','C');
+INSERT INTO grades VALUES (7,'CCY3101','B+'),(8,'CCY3101','A'),(9,'CCY3101','C');
 `;
 
 export function getDB() {

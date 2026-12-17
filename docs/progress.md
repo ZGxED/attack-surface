@@ -3,7 +3,7 @@
 Last updated: 2026-12-17
 
 ## Now
-**v2 is live** (all 12 sheets). Next: XSS flow types (stored/reflected/DOM), SQLi scenarios (login bypass/UNION/blind). The MCQ question bank is on hold.
+**v2 is live** (all 12 sheets). XSS has Stored / Reflected / DOM diagrams; SQLi has Login bypass / UNION / Boolean scenarios. Content checked against the professor's notes. The MCQ question bank is on hold. The future roadmap (request inspector, concept map, exam simulation, tracking, labs, spaced repetition) is under discussion, not started.
 
 ## Phases
 - [x] Phase 0: first version (blueprint map + full SQLi sheet), published
@@ -31,6 +31,8 @@ Last updated: 2026-12-17
 | Disk encryption (LUKS) | 12 | done (unlock, stolen laptop, Argon2id) | done (real PBKDF2 key slots: add/change/kill) | done | done | no |
 
 ## Changelog
+
+- **2026-12-17, notes pass.** XSS: type selector with Stored, Reflected and DOM diagrams (each normal / attack / fix). SQLi: scenario selector with Login bypass, UNION (ORDER BY count, marker positions) and Boolean (true/false pair, the "term that matches nothing" trap). The lab database now matches the lecture-4 fixture (logins ids 7–12, no admin, separate staff table); a team_1 wildcard regression case was added. Review page: facts added from the student notes (L3, L5, L6, L7, L11, L12, L9), and tables scroll on phones. Beyond the Lecture added to foundations, recon, xss, sqlmap and modes.
 - **2026-12-16:** v1 published: blueprint map, SQLi sheet with a real in-browser database, labs checked against the lecture.
 - **2026-12-16:** Feedback: too hard for low-level students. Agreed on v2: colourful zones, simple-first sheets, crypto corner, characters. Planning docs added.
 - **2026-12-17:** Base v2 built locally: colourful dark theme, Fredoka + Atkinson Hyperlegible fonts, 4 zones with characters, "Follow one request", crypto corner with an ECB/CBC pixel teaser, new sheet layout. SQLi re-tested: every lab result still matches the lecture.

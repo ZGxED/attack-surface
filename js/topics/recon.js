@@ -324,6 +324,7 @@ const deep = {
       { q: 'Which stage gives you the most confidence: search, crawl, fuzz or verify?', a: 'Verify: a manual replay compared with a known miss is the only stage that confirms something. Search, crawl and fuzz produce leads; none turns a clue into a finding by itself.', suggested: true },
       { q: 'What evidence would make you move from one stage to the next?', a: 'A recorded, in-scope lead: an indexed clue worth checking, crawled paths and parameters (plus the gaps a crawler can’t see), then a standout response that differs from the known miss, always inside written scope and the stop rules.', suggested: true },
   ],
+  beyond: `<p><strong>Not in the slides:</strong> many sites publish <code>/.well-known/security.txt</code> (RFC 9116): who to contact about a security issue, and often a link to their policy. It tells you how to report. It is <strong>not</strong> permission to test: scope still comes from your written authorization, exactly as in Gate 0.</p>`,
 };
 
 export async function render(body, topic) {

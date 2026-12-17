@@ -52,7 +52,7 @@ const viewSteps = (nick, mode) => [
         verdict: { tone: 'good', text: mode === 'fix' ? 'Attack blocked: the tags show as text. And normal nicknames still look normal.' : 'Normal: the nickname is shown as text.' } },
 ];
 
-const journey = {
+const storedJourney = {
   nodes: [
     { id: 'client', kind: 'student', name: 'Browser', sub: 'the course portal', zone: 'client' },
     { id: 'server', kind: 'server', name: 'Web app', sub: 'builds the HTML', zone: 'server' },
@@ -71,6 +71,114 @@ const journey = {
       steps: [...storeSteps(ATK, PAYLOAD, true), ...viewSteps(PAYLOAD, 'fix')] },
   ],
   takeaway: { title: 'How to stop it', text: 'Treat what users typed as <b>text</b>, never as code. Encode it for the place it lands (or use <code>textContent</code>), and sanitize with a library only when some HTML is really allowed.' },
+};
+
+// Reflected: the value travels in a request and comes straight back in that same response.
+const TERM = 'networks';
+const reflectSteps = (mode) => {
+  const atk = mode !== 'normal';
+  const val = atk ? PAYLOAD.replace('Sam ', '') : TERM;
+  return [
+    ...(atk ? [
+      { at: 'atk', kind: 'atk', title: 'The attacker builds a link', mood: 'sly',
+        say: 'A search link to the real portal, with HTML hidden in the search term.',
+        inside: { label: 'The crafted link', code: `https://portal.example.edu/search?q=${c(val)}` } },
+      { from: 'atk', to: 'client', kind: 'atk', title: 'Ali is tricked into clicking it', by: 'client', cast: { client: ALI }, mood: 'happy',
+        say: 'A link to our own portal? Looks safe.',
+        text: 'Reflected XSS needs the <b>victim</b> to send the request, usually by clicking a crafted link. Nothing is saved anywhere.' },
+    ] : []),
+    { from: 'client', to: 'server', kind: atk ? 'atk' : 'req', title: atk ? 'Ali’s browser sends the search' : 'Ali searches', by: 'client',
+      say: atk ? 'Search for… whatever the link said.' : `Search for <code>${TERM}</code>.`,
+      inside: { label: 'The HTTP request (shown decoded)', code: `GET /search?q=${atk ? c(val) : d(val)}\nCookie: session=7f3a…` } },
+    mode === 'fix'
+      ? { at: 'server', kind: 'res', title: 'The server encodes the term', mood: 'calm', tone: 'good',
+          say: 'I encode the search term for HTML before I echo it.',
+          inside: { label: 'The HTML it builds', code: `&lt;h2&gt;Results for ${d(esc(val))}&lt;/h2&gt;` } }
+      : { at: 'server', kind: atk ? 'atk' : 'res', title: 'The server echoes the term', mood: atk ? 'happy' : 'calm',
+          say: 'I put the search term straight into the heading.',
+          text: atk ? 'The value is in <b>the response to this same request</b>: that is what makes it <b>reflected</b>.' : '',
+          inside: { label: 'The HTML it builds', code: `&lt;h2&gt;Results for ${atk ? c(val) : d(val)}&lt;/h2&gt;` } },
+    { from: 'server', to: 'client', kind: atk && mode !== 'fix' ? 'atk' : 'res', title: 'The response comes back', by: 'server', say: 'Here are your results.' },
+    mode === 'atk'
+      ? { at: 'client', kind: 'atk', title: 'The script runs in Ali’s session', mood: 'shocked', tone: 'bad',
+          say: 'A pop-up on the search page?!',
+          verdict: { tone: 'bad', text: 'Reflected XSS: request → matching response, nothing stored. A refresh runs it again, which does not make it stored.' } }
+      : { at: 'client', kind: 'res', title: mode === 'fix' ? 'The term shows as text' : 'Ali sees the results', tone: 'good',
+          say: mode === 'fix' ? 'The heading shows the odd search term as text. Nothing ran.' : `Results for ${TERM}.`,
+          verdict: { tone: 'good', text: mode === 'fix' ? 'Encoded for the HTML body, the same value stays data.' : 'Normal: the term is shown as text.' } },
+  ];
+};
+const reflectedJourney = {
+  nodes: [
+    { id: 'atk', kind: 'attacker', name: 'Attacker', sub: 'sends a link', zone: 'attacker' },
+    { id: 'client', kind: 'student', name: 'Browser', sub: 'Ali’s session', zone: 'client' },
+    { id: 'server', kind: 'server', name: 'Web app', sub: 'search page', zone: 'server' },
+  ],
+  wires: { 'atk-client': 'a crafted link', 'client-server': 'B1 (HTTPS)' },
+  flows: [
+    { id: 'normal', label: 'Normal', tone: 'good', cast: { client: ALI }, intro: 'Ali searches the portal. The search term is shown back in the results heading.', steps: reflectSteps('normal') },
+    { id: 'attack', label: 'The attack', tone: 'bad', cast: { client: ALI }, intro: 'The attacker can’t touch the server’s data, so they get Ali to send the request for them.', steps: reflectSteps('atk') },
+    { id: 'fixed', label: 'With the fix', tone: 'fix', cast: { client: ALI }, intro: 'Same link, but the server encodes the term for the HTML body before echoing it.', steps: reflectSteps('fix') },
+  ],
+  takeaway: { title: 'How to stop it', text: 'Encode the echoed value for where it lands (here: HTML body), or render it with a safe text API. Validating the expected shape of a search term helps, but encoding at the sink is the fix.' },
+};
+
+// DOM: the page's own JavaScript moves attacker data into a dangerous sink, in the browser.
+const SECTION = 'Profile';
+const JS_BAD = `const tab = decodeURIComponent(location.hash.slice(1));\ntitle.<span class="u-code">innerHTML</span> = 'Section: ' + tab;`;
+const JS_GOOD = `const tab = decodeURIComponent(location.hash.slice(1));\ntitle.<span class="hl-good">textContent</span> = 'Section: ' + tab;`;
+const domSteps = (mode) => {
+  const atk = mode !== 'normal';
+  const val = atk ? PAYLOAD.replace('Sam ', '') : SECTION;
+  return [
+    ...(atk ? [
+      { at: 'atk', kind: 'atk', title: 'The attacker builds a link', mood: 'sly',
+        say: 'The payload goes after the <code>#</code>.',
+        inside: { label: 'The crafted link', code: `https://portal.example.edu/settings#${c(val)}` } },
+      { from: 'atk', to: 'client', kind: 'atk', title: 'Ali clicks it', by: 'client', cast: { client: ALI }, say: 'Settings page, fine.' },
+    ] : []),
+    { from: 'client', to: 'server', kind: 'req', title: 'The browser asks for the page', by: 'client',
+      say: atk ? 'Get /settings…' : `Open my settings, the ${SECTION} section.`,
+      text: 'Browsers don’t send the part after <code>#</code> (the <b>fragment</b>) to the server.',
+      inside: { label: 'The HTTP request', code: 'GET /settings\nCookie: session=7f3a…\n(no #fragment on the wire)' } },
+    { from: 'server', to: 'client', kind: 'res', title: 'The same page for everyone', by: 'server', mood: 'calm',
+      say: 'Here’s the settings page and its script. I never saw the fragment.',
+      inside: { label: 'Part of the page’s JavaScript', code: mode === 'fix' ? JS_GOOD : JS_BAD } },
+    mode === 'atk'
+      ? { at: 'client', kind: 'atk', title: 'The page’s own script runs it', mood: 'shocked', tone: 'bad',
+          say: 'The page wrote the fragment into itself as HTML. A pop-up!',
+          text: 'Source: <code>location.hash</code>. Sink: <code>innerHTML</code>. The unsafe step happened <b>in client-side code</b>: that is what defines DOM XSS, not where the data came from.',
+          inside: { label: 'What innerHTML received', code: `Section: ${c(val)}` },
+          verdict: { tone: 'bad', text: 'DOM XSS: browser-side source → dangerous sink. The server response never contained the payload.' } }
+      : { at: 'client', kind: 'res', title: mode === 'fix' ? 'The fragment shows as text' : 'The section title appears', tone: 'good',
+          say: mode === 'fix' ? 'The title shows the odd text. Nothing ran.' : `Section: ${SECTION}.`,
+          text: mode === 'fix' ? 'The fix is in the browser code: a safe sink. Encoding on the server can’t help, because the server never handled this value.' : '',
+          verdict: { tone: 'good', text: mode === 'fix' ? '<code>textContent</code> always treats the value as text.' : 'Normal: the script shows the section name.' } },
+  ];
+};
+const domJourney = {
+  nodes: [
+    { id: 'atk', kind: 'attacker', name: 'Attacker', sub: 'sends a link', zone: 'attacker' },
+    { id: 'client', kind: 'student', name: 'Browser', sub: 'runs the page’s JS', zone: 'client' },
+    { id: 'server', kind: 'server', name: 'Web app', sub: 'serves a static page', zone: 'server' },
+  ],
+  wires: { 'atk-client': 'a crafted link', 'client-server': 'B1 (no #fragment)' },
+  flows: [
+    { id: 'normal', label: 'Normal', tone: 'good', cast: { client: ALI }, intro: 'The settings page reads the section name from the URL fragment, in the browser.', steps: domSteps('normal') },
+    { id: 'attack', label: 'The attack', tone: 'bad', cast: { client: ALI }, intro: 'The attacker puts HTML in the fragment. The server never sees it; the page’s own script does the damage.', steps: domSteps('atk') },
+    { id: 'fixed', label: 'With the fix', tone: 'fix', cast: { client: ALI }, intro: 'Same link. The script now writes with <code>textContent</code> instead of <code>innerHTML</code>.', steps: domSteps('fix') },
+  ],
+  takeaway: { title: 'How to stop it', text: 'Fix the browser-side sink: use <code>textContent</code> / <code>createTextNode</code>, or sanitize with an allow-list library if HTML is really needed. Careful: the fragment is only one DOM source. Storage, <code>postMessage</code> and even server JSON can be sources too.' },
+};
+
+const journey = {
+  aside: 'Pick a type: each one is a different data journey',
+  variantLabel: 'XSS type',
+  variants: [
+    { label: 'Stored', note: '<b>Stored:</b> the value is <b>saved</b>, then served later, possibly to another user. Persistence is the key evidence.', spec: storedJourney },
+    { label: 'Reflected', note: '<b>Reflected:</b> the value is in a <b>request</b> and comes back unsafely in <b>the matching response</b>. Nothing is saved.', spec: reflectedJourney },
+    { label: 'DOM', note: '<b>DOM:</b> the page’s own <b>JavaScript</b> moves the value into a dangerous sink. The unsafe step is client-side.', spec: domJourney },
+  ],
 };
 
 // ------------------------------------------------------------- try it (guided, everyone)
@@ -431,6 +539,7 @@ const deep = {
       { q: 'Which evidence would make you change an XSS classification?', a: 'Evidence about the data’s journey: whether the value is stored and served later (stored), whether the current server response contains it (reflected), or whether browser-side code moves it from a source into a dangerous sink (DOM). Re-running after a refresh alone does not prove storage.', suggested: true },
       { q: 'When is changing the sink safer than trying to encode the same value correctly?', a: 'When the value should simply be text: use <code>textContent</code> / <code>createTextNode</code> instead of <code>innerHTML</code>. A safe API beats clever escaping, and avoids choosing the wrong encoder for the context.', suggested: true },
   ],
+  beyond: `<p><strong>Not in the slides:</strong> browsers sometimes <em>rewrite</em> HTML while parsing it (this is called <strong>mutation XSS</strong>). A string that looks harmless to a regex can become markup after the parser fixes it up. That is one more reason the lecture says to sanitize with a maintained allow-list library such as DOMPurify, never with a homemade filter.</p>`,
 };
 
 export async function render(body, topic) {

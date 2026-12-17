@@ -370,6 +370,7 @@ const deep = {
   questions: [
       { q: 'XTS-AES does not detect tampering. Why is a block cipher still better than a stream cipher on disk?', a: 'Flip a bit of XTS ciphertext and the whole 128-bit block decrypts to unpredictable garbage. Flip a bit of a stream cipher (CTR) and exactly that plaintext bit flips: a precise, chosen change.', ref: 'slide 47', suggested: true },
   ],
+  beyond: `<p><strong>Not in the slides:</strong> modern systems usually don’t add a MAC by hand. They use an <strong>AEAD</strong> mode such as <strong>AES-GCM</strong>: CTR-style encryption with authentication built in, so a flipped bit is rejected (like the Encrypt-then-MAC fix in this lecture). GCM keeps CTR’s rule, and makes it stricter: never reuse a nonce with the same key.</p>`,
 };
 
 export async function render(body, topic) {

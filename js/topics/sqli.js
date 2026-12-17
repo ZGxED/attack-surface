@@ -2,9 +2,19 @@
 import { buildSheet, note, code, mistakes } from '../lib/sheet.js';
 import { renderQuery, run, runPrepared, getDB } from '../lib/sqlengine.js';
 import { $, $$, esc } from '../lib/util.js';
-import { journey } from './sqli-journey.js';
+import { journey as loginJourney, unionJourney, booleanJourney } from './sqli-journey.js';
 
-const PASSWORDS = ['ali-2026', 'khalid#pass', 'sara.secret', 'Adm1n!portal', 'green-door', 'mona_pw_77'];
+const journey = {
+  aside: 'Pick a scenario: each one is the normal flow, the attack, then the fix',
+  variantLabel: 'Scenario',
+  variants: [
+    { label: 'Login bypass', note: '<b>Login bypass</b> (login.php): the input changes a WHERE condition, and the handler trusts the first row.', spec: loginJourney },
+    { label: 'UNION', note: '<b>UNION-based</b> (find-user.php): results come back in the normal page. Measure the shape, then find the printed positions.', spec: unionJourney },
+    { label: 'Boolean (true/false)', note: '<b>Boolean</b> (find-user.php): no data printed; a true/false pair changes the result. The confirmation step, and the basis of blind inference.', spec: booleanJourney },
+  ],
+};
+
+const PASSWORDS = ['ali-2026', 'sara.secret', 'khalid#pass', 'green-door', 'team-one-pw', 'team-x-pw'];
 
 // ---------------------------------------------------------------- try it (guided, everyone)
 const tryIt = {
@@ -240,7 +250,7 @@ const LOGIN_PRESETS = [
   ['ali', 'ali-2026', 'correct login'],
   ['ali', 'wrong', 'wrong password'],
   ["admin' OR 1=1 #", 'x', 'the lecture’s bypass'],
-  ["admin' #", 'x', 'comment out the password check'],
+  ["ali' #", 'x', 'comment out the password check'],
   ["' OR '1'='1", "' OR '1'='1", 'no comment, AND precedence'],
 ];
 
@@ -377,7 +387,7 @@ WHERE username='<span class="hl-bad">admin' OR 1=1 #</span>' AND password='x';`,
       <li>The quote ends the username value.</li>
       <li><code>OR 1=1</code> makes the condition true for every row.</li>
       <li><code>#</code> comments out the rest, including the password check.</li>
-      <li>The handler accepts the <strong>first returned row</strong>, which is not necessarily admin.</li>
+      <li>The handler accepts the <strong>first returned row</strong>. In the lecture's fixture that is <strong>ali (id 7)</strong>: there is no admin account at all.</li>
     </ol>
 
     <h3>UNION returns extra rows through the page</h3>
@@ -478,6 +488,7 @@ const CASES = [
   { input: 'ali', kind: 'normal', expect: ['ali', 'khalid'], why: 'ali still finds the expected users' },
   { input: "o'neil", kind: 'normal', expect: ["o'neil"], why: 'names with quotes work' },
   { input: 'a_i', kind: 'normal', expect: ['ali', 'khalid'], why: 'wildcards follow the search rules' },
+  { input: 'team_1', kind: 'normal', expect: ['team_1', 'teamX1'], why: '_ is still a LIKE wildcard: team_1 also matches teamX1' },
   { input: "ali%' AND 1=2 #", kind: 'attack', why: 'the original proof no longer changes the logic' },
   { input: "' AND 1=2 UNION SELECT id,username,password FROM logins #", kind: 'attack', why: 'no extra rows can be added' },
 ];

@@ -341,6 +341,8 @@ const deep = {
       ['Treating --level or --risk as confidence scores', 'They change what is tested, not how sure the result is.'],
       ['Calling one thread a requests-per-second limit', '<code>--threads</code> is concurrency; <code>--delay</code> spaces requests.'],
       ['Reusing cached detection after a code change', 'Use <code>--flush-session</code> for a fresh retest.'],
+      ['Assuming a later command inherits earlier options', 'Each invocation needs its own explicit profile (<code>--level</code>, <code>--risk</code>, <code>--technique</code>…).'],
+      ['Trusting a reported DBMS as discovered', 'It may be forced with <code>--dbms</code> or resumed from saved session data.'],
       ['Confusing the web login session with SQLMap’s saved state', 'Refreshing one does not refresh the other.'],
       ['Dropping the explicit profile from a later enumeration command', 'Keep <code>--level/--risk/--threads/--technique</code> when adding actions.'],
       ['Treating a login redirect or a negative scan as proof of a secure query', 'It may be inconclusive: check the handler was reached.'],
@@ -351,6 +353,7 @@ const deep = {
       { q: 'Which observation would make a negative retest inconclusive?', a: 'An expired login or a redirect to the login page, an error page, a resumed (stale) result without <code>--flush-session</code>, or a changed dataset: the repaired handler may never have been tested.', ref: 'slide 24', suggested: true },
       { q: 'How would you distinguish application state from tool state?', a: 'Application state is the login session, cookies and tokens that decide access; tool state is SQLMap’s saved target information that it can resume. Refreshing one does not refresh the other.', ref: 'slide 18', suggested: true },
   ],
+  beyond: `<p><strong>From the professor’s notes (§5.6, §5.9):</strong> keep each run’s evidence apart. Before the fix, save into <code>--output-dir=evidence/before</code> with a traffic file <code>-t evidence/before-http.txt</code>; after the fix, retest with <code>--flush-session --output-dir=evidence/after</code>. Then the “before” and “after” claims can never mix.</p>`,
 };
 
 export async function render(body, topic) {

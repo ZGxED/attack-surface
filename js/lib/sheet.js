@@ -45,7 +45,12 @@ export function buildSheet(body, topic, spec) {
   body.innerHTML = `
     <section class="block" aria-labelledby="b-journey">
       <div class="block-head"><h2 id="b-journey">Follow the request</h2><span class="level level--easy">everyone</span><span class="aside">${spec.journey.aside || 'The normal way first, then the attack, then the fix'}</span></div>
-      <div class="journey-wrap">${journeyHTML(spec.journey)}</div>
+      ${spec.journey.variants ? `<div class="j-variants">
+        <span class="j-variants-lbl">${esc(spec.journey.variantLabel || 'Type')}</span>
+        <div class="mode-switch" role="group" aria-label="${esc(spec.journey.variantLabel || 'Type')}">${spec.journey.variants.map((v, i) => `<button type="button" data-variant="${i}" aria-pressed="${i === 0}">${esc(v.label)}</button>`).join('')}</div>
+        <p class="j-variant-note">${spec.journey.variants[0].note || ''}</p>
+      </div>` : ''}
+      <div class="journey-wrap">${journeyHTML(spec.journey.variants ? spec.journey.variants[0].spec : spec.journey)}</div>
     </section>
 
     <section class="block" aria-labelledby="b-try">
@@ -86,7 +91,20 @@ export function buildSheet(body, topic, spec) {
       ${nextLink(topic)}
     </div>`;
 
-  mountJourney($('.journey-wrap', body), spec.journey);
+  if (spec.journey.variants) {
+    const wrap = $('.journey-wrap', body);
+    const pick = (i) => {
+      const v = spec.journey.variants[i];
+      $$('[data-variant]', body).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.variant) === i)));
+      $('.j-variant-note', body).innerHTML = v.note || '';
+      wrap.innerHTML = journeyHTML(v.spec);
+      mountJourney(wrap, v.spec);
+    };
+    $$('[data-variant]', body).forEach((b) => b.addEventListener('click', () => pick(Number(b.dataset.variant))));
+    mountJourney(wrap, spec.journey.variants[0].spec);
+  } else {
+    mountJourney($('.journey-wrap', body), spec.journey);
+  }
   spec.tryIt.mount?.($('.try-body', body));
 
   // Labs inside folded sections start only when first opened.

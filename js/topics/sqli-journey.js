@@ -6,7 +6,7 @@ const c = (t) => `<span class="u-code">${esc(t)}</span>`;   // the user's text, 
 const m = (t) => `<span class="comment">${esc(t)}</span>`;  // commented out, ignored
 const ph = (t) => `<span class="ph">${esc(t)}</span>`;      // placeholder
 
-const ROWS_ALL = ` id | username\n----+---------\n  1 | ali\n  2 | khalid\n  3 | sara\n  4 | admin\n  5 | o'neil\n  6 | mona`;
+const ROWS_ALL = ` id | username\n----+---------\n  7 | ali\n  8 | sara\n  9 | khalid\n 10 | o'neil\n 11 | team_1\n 12 | teamX1`;
 const TRICK_FORM = `username: ${d("admin' OR 1=1 #")}\npassword: ${d('x')}`;
 const TRICK_HTTP = `POST /login\n\nusername=${d("admin' OR 1=1 #")}&amp;password=${d('x')}`;
 
@@ -34,7 +34,7 @@ export const journey = {
           text: 'It crosses trust boundary B2, into the part of the system that holds everyone\'s data.' },
         { at: 'db', kind: 'res', title: 'The database checks every row', mood: 'calm', tone: 'good', say: 'Yes: exactly one. Ali.',
           text: 'Only one row has that username <b>and</b> that password.',
-          inside: { label: 'Rows that match', code: ' id | username\n----+---------\n  1 | ali' } },
+          inside: { label: 'Rows that match', code: ' id | username\n----+---------\n  7 | ali' } },
         { from: 'db', to: 'server', kind: 'res', title: 'One row comes back', by: 'server', say: 'A match, so the password was right.',
           text: 'The web app sees a match, so the password must have been right.' },
         { from: 'server', to: 'client', kind: 'res', title: 'Ali is logged in', by: 'client', tone: 'good', say: 'I’m in. Welcome, ali!',
@@ -59,10 +59,10 @@ export const journey = {
           text: 'The database cannot tell which part came from the user. It simply runs the SQL it receives.',
           inside: { label: 'What the database actually reads', code: `SELECT * FROM logins\nWHERE username='admin' ${c('OR 1=1')}` } },
         { at: 'db', kind: 'res', title: '1=1 is true for every row', mood: 'shocked', tone: 'bad', say: '1=1 is always true, and # hid the password check. Every user matches!',
-          text: 'So the condition matches all 6 users. The password was never checked.',
+          text: 'So the condition matches all 6 users. The password was never checked. Notice: there is no admin account at all.',
           inside: { label: 'Rows that match', code: ROWS_ALL } },
         { from: 'db', to: 'server', kind: 'res', title: 'Six rows come back', by: 'server', say: 'Rows came back, so someone logged in. I’ll take the first: ali.',
-          text: 'The handler only asks "is there a row?" and takes the first one: <b>ali</b>.' },
+          text: 'The handler only asks "is there a row?" and takes the first one. With no ORDER BY, that is <b>ali</b> (id 7), not an admin.' },
         { from: 'server', to: 'client', kind: 'res', title: 'The attacker is logged in', by: 'client', mood: 'happy', tone: 'bad', say: 'I’m in as ali, and I never knew a password!',
           inside: { label: 'The HTTP response', code: 'HTTP/1.1 200 OK\nSet-Cookie: session=91bc…\n\nWelcome, ali' },
           verdict: { tone: 'bad', text: 'Logged in as ali without knowing any password.' } },
@@ -93,4 +93,105 @@ export const journey = {
     },
   ],
   takeaway: { title: 'How to stop it', text: 'Use a prepared statement. The SQL question is written in advance, and what the user types is sent separately as a value, so it can never change the question.' },
+};
+
+// ------------------------------------------------------------- the directory search (find-user.php)
+// The lecture's second handler: WHERE username LIKE '%$s%'. Data from the lecture's fixture.
+const STUDENT = { kind: 'student', name: 'Ali' };
+const TESTER = { kind: 'attacker', name: 'Tester' };
+const SEARCH_NODES = [
+  { id: 'client', kind: 'student', name: 'Browser', sub: 'Find User page', zone: 'client' },
+  { id: 'server', kind: 'server', name: 'Web app', sub: 'find-user.php', zone: 'server' },
+  { id: 'db', kind: 'database', name: 'Database', sub: 'logins, staff', zone: 'internal' },
+];
+const SEARCH_WIRES = { 'client-server': 'B1 (HTTPS)', 'server-db': 'B2 (SQL)' };
+const Q = (inner) => `SELECT id, username, display_name\nFROM logins\nWHERE username LIKE '%${inner}%'`;
+const QX = (inner) => `SELECT id, username, display_name\nFROM logins\nWHERE username LIKE '%${inner}${m("%'")}`;
+const QB = `SELECT id, username, display_name\nFROM logins\nWHERE username LIKE ${ph('?')}`;
+const ALI_ROWS = ' id | username | display_name\n----+----------+-------------\n  7 | ali      | Ali Hassan\n  9 | khalid   | Khalid Omar';
+const NONE = ' id | username | display_name\n----+----------+-------------\n (0 rows)';
+const baseline = [
+  { at: 'client', kind: 'req', title: 'A normal search', say: 'Find users matching <code>ali</code>.',
+    inside: { label: 'The HTTP request', code: `POST /find-user.php\n\nfindUser=${d('ali')}` } },
+  { at: 'server', kind: 'req', title: 'The search is glued into LIKE', by: 'server', say: 'I put your text between <code>%…%</code>.',
+    inside: { label: 'The SQL it builds', code: Q(d('ali')) } },
+  { from: 'server', to: 'client', kind: 'res', title: 'Two rows: the baseline', by: 'client', tone: 'good', mood: 'happy', say: 'ali and khalid (k-h-<b>ali</b>-d).',
+    text: 'Save this. Every later test is compared with this <b>baseline</b>.',
+    inside: { label: 'Rows shown', code: ALI_ROWS } },
+];
+const fixedSteps = (input, meaning) => [
+  { at: 'server', kind: 'atk', title: 'The query is fixed in advance', mood: 'calm', tone: 'good', say: 'The SQL is written first. Your text travels separately.',
+    inside: { label: 'What the web app sends', code: `${QB}\n\nvalue, sent separately:\n  ${d('%' + input + '%')}` } },
+  { at: 'db', kind: 'res', title: 'It searches for the literal text', mood: 'calm', tone: 'good', say: `No username contains ${meaning}.`,
+    inside: { label: 'Rows', code: NONE } },
+  { from: 'server', to: 'client', kind: 'res', title: 'And normal use still works', by: 'client', tone: 'good', say: 'Searching <code>ali</code> still finds ali and khalid.',
+    text: 'Zero rows alone proves nothing: a fix that blocks <b>every</b> search would also return zero rows. Verify both halves.',
+    inside: { label: 'Baseline, after the fix', code: ALI_ROWS },
+    verdict: { tone: 'good', text: 'Repaired: the old proof no longer changes the logic, and the baseline search still works.' } },
+];
+
+export const unionJourney = {
+  nodes: SEARCH_NODES, wires: SEARCH_WIRES,
+  flows: [
+    { id: 'normal', label: 'Normal search', tone: 'good', cast: { client: STUDENT },
+      intro: 'The directory search shows <b>username</b> and <b>display name</b> for each match.', steps: baseline },
+    { id: 'attack', label: 'UNION evidence', tone: 'bad', cast: { client: TESTER },
+      intro: 'In the course lab: first measure the result shape, then see which positions the page prints. Harmless marker text only.',
+      steps: [
+        { at: 'client', kind: 'atk', title: 'Count the output columns', mood: 'sly', say: '<code>\' ORDER BY 3 #</code> works. <code>\' ORDER BY 4 #</code> gives “out of range”.',
+          text: 'Works at 3 = <b>at least</b> 3. A clear out-of-range error at 4 = <b>exactly</b> 3, for this query. It counts the <b>selected</b> columns, not every column in the table.',
+          inside: { label: 'The SQL for ORDER BY 4', code: QX(`${c("' ORDER BY 4 #")}`) } },
+        { at: 'client', kind: 'atk', title: 'Mark each position', mood: 'sly', say: 'Three columns, so three values: a number and two marker strings.',
+          inside: { label: 'What the tester sends', code: `findUser=${d("' AND 1=2 UNION SELECT 0,'MARK_USER','MARK_NAME' #")}` } },
+        { at: 'server', kind: 'atk', title: 'The input becomes a second SELECT', say: 'I glue it in as usual…',
+          text: '<code>AND 1=2</code> empties the first SELECT, so only the added row shows. UNION needs the <b>same number</b> of columns and <b>compatible types</b>, position by position.',
+          inside: { label: 'The SQL it builds', code: QX(`${c("' AND 1=2 UNION SELECT 0,'MARK_USER','MARK_NAME' #")}`) } },
+        { from: 'server', to: 'client', kind: 'atk', title: 'The page prints positions 2 and 3', by: 'client', mood: 'shocked', tone: 'bad', say: 'MARK_USER and MARK_NAME appear. The 0 (position 1) is never shown.',
+          text: 'That is the <b>output channel</b>: positions 2 and 3 are displayed. Position 1 is selected but not printed, which is not a failure.',
+          inside: { label: 'What the page shows', code: ' username  | display_name\n-----------+-------------\n MARK_USER | MARK_NAME' } },
+        { at: 'client', kind: 'atk', title: 'Same shape, another table', mood: 'sly', say: 'The fixture’s <code>staff</code> table has the same three-column shape.',
+          text: 'Rows from a table the search never meant to show now appear in the normal page. That is why UNION evidence matters.',
+          inside: { label: 'What the page shows', code: ` username | display_name\n----------+-------------\n mona     | Mona Adel\n tarek    | Tarek Samir` },
+          verdict: { tone: 'bad', text: 'UNION-based: results come back in the normal page. Shape first (ORDER BY), then positions (markers).' } },
+      ] },
+    { id: 'fixed', label: 'With the fix', tone: 'fix', cast: { client: TESTER },
+      intro: 'The same marker input against the repaired handler: <code>LIKE ?</code> with a bound pattern.',
+      steps: [
+        { at: 'client', kind: 'atk', title: 'The same marker input', mood: 'sly', say: 'Let’s replay the original proof.',
+          inside: { label: 'What the tester sends', code: `findUser=${d("' AND 1=2 UNION SELECT 0,'MARK_USER','MARK_NAME' #")}` } },
+        ...fixedSteps("' AND 1=2 UNION…", 'that strange text'),
+      ] },
+  ],
+  takeaway: { title: 'What to remember', text: 'ORDER BY n counts the selected columns (works at 3, errors at 4 → exactly 3). Markers show which positions print. The repair is the same as always: a bound value can’t add a second SELECT.' },
+};
+
+export const booleanJourney = {
+  nodes: SEARCH_NODES, wires: SEARCH_WIRES,
+  flows: [
+    { id: 'normal', label: 'Normal search', tone: 'good', cast: { client: STUDENT },
+      intro: 'Start from the baseline: one ordinary search, and what it returns.', steps: baseline },
+    { id: 'attack', label: 'True / false pair', tone: 'bad', cast: { client: TESTER },
+      intro: 'No data is printed. One clean question: does a true condition and a false condition change the result?',
+      steps: [
+        { at: 'client', kind: 'atk', title: 'The true probe', mood: 'sly', say: 'Search <code>ali%\' AND 1=1 #</code>.',
+          inside: { label: 'The SQL it builds', code: QX(`${d('ali')}${c("%' AND 1=1 #")}`) } },
+        { from: 'server', to: 'client', kind: 'atk', title: 'Same rows as the baseline', by: 'client', say: 'ali, khalid. Just like the baseline.',
+          inside: { label: 'Rows shown', code: ALI_ROWS } },
+        { at: 'client', kind: 'atk', title: 'The false probe', mood: 'sly', say: 'Now <code>ali%\' AND 1=2 #</code>.',
+          inside: { label: 'The SQL it builds', code: QX(`${d('ali')}${c("%' AND 1=2 #")}`) } },
+        { from: 'server', to: 'client', kind: 'atk', title: 'No rows', by: 'client', mood: 'shocked', tone: 'bad', say: 'Only 1=1 → 1=2 changed, and the rows vanished.',
+          text: 'A <b>repeatable</b> true/false difference means the input changed the SQL logic. This is the confirmation step, and also how <b>boolean blind</b> inference reads one yes/no answer per request.',
+          inside: { label: 'Rows shown', code: NONE },
+          verdict: { tone: 'bad', text: 'Confirmed: true keeps the baseline, false removes it. A quote error or an echo alone would only have been a clue.' } },
+        { at: 'client', kind: 'atk', title: 'Trap: a term that matches nothing', mood: 'worried', say: 'With <code>mona</code> both probes return no rows…',
+          text: 'mona is only in <code>staff</code>, not <code>logins</code>, so true and false both give zero rows and look the same. The pair is <b>uninformative</b>, not a negative. Use a term that matches, like ali.' },
+      ] },
+    { id: 'fixed', label: 'With the fix', tone: 'fix', cast: { client: TESTER },
+      intro: 'Replay the same pair against the repaired handler.',
+      steps: [
+        { at: 'client', kind: 'atk', title: 'The same pair again', mood: 'sly', say: '<code>ali%\' AND 1=1 #</code> and <code>ali%\' AND 1=2 #</code>.' },
+        ...fixedSteps("ali%' AND 1=1 #", 'that literal text (both probes)'),
+      ] },
+  ],
+  takeaway: { title: 'What to remember', text: 'Baseline → probe (a clue) → confirm with a repeatable true/false pair on a term that matches. After the fix, both probes are just text, and the baseline still works.' },
 };

@@ -268,6 +268,7 @@ const deep = {
       { q: 'What part of a web application do you trust most, and what evidence would change your answer?', a: 'There is no single answer; the point is to name the evidence. Trust server-side checks you can verify, never browser-controlled data, and change your answer if a check can be bypassed.', suggested: true },
       { q: 'Exit ticket: for one web app you used today, write one asset, one trust boundary, one plausible threat and one control.', a: 'Example for a food-delivery app: <i>asset</i>: saved payment tokens; <i>boundary</i>: the app server → the payment service; <i>threat</i>: an attacker reading another customer’s order history; <i>control</i>: server-side authorization on every order request.', suggested: true },
   ],
+  beyond: `<p><strong>Not in the slides:</strong> a common way to list threats at each trust boundary is <strong>STRIDE</strong>: Spoofing (authenticity), Tampering (integrity), Repudiation (accountability), Information disclosure (confidentiality), Denial of service (availability), Elevation of privilege (authorization). Notice how it lines up with CIA and the “beyond CIA” goals from the lecture.</p>`,
 };
 
 export async function render(body, topic) {
