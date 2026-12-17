@@ -84,17 +84,16 @@ export function renderHome(main) {
       </div>
     </header>
 
-    <a class="final-banner" href="#/sheet/tls">
+    <a class="final-banner" href="#/plan">
       <span class="final-tag">Final exam</span>
       <span class="final-body">
         <strong>Transport Layer Security (TLS) — Chapter 17</strong>
-        <span>The handshake, the record protocol, TLS 1.3 and HTTPS. Report + closed-book MCQ. Open the sheet, then practise the questions.</span>
+        <span>The handshake, the record protocol, TLS 1.3 and HTTPS. Work through the plan — a checklist that links to the exact section for each item, then the practice questions.</span>
       </span>
-      <span class="btn btn--primary go">Study TLS</span>
+      <span class="btn btn--primary go">Open the plan</span>
     </a>
 
-    <div class="starts">
-    <a class="start z-start" href="#/sheet/${start.id}">
+    <a class="start start--wide z-start" href="#/sheet/${start.id}">
       ${character('student', 'happy', { size: 64, label: 'student' })}
       <div>
         <h2>New to security? Start here</h2>
@@ -102,34 +101,6 @@ export function renderHome(main) {
       </div>
       <span class="btn btn--primary go">Start with the basics</span>
     </a>
-
-    <a class="start z-review" href="#/review">
-      <svg class="char" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="12" y="6" width="40" height="52" rx="6" fill="#262B4D" stroke="#FBBF24" stroke-width="3"/><rect x="20" y="16" width="24" height="4" rx="2" fill="#FBBF24"/><rect x="20" y="26" width="24" height="3" rx="1.5" fill="#A8AED6"/><rect x="20" y="33" width="20" height="3" rx="1.5" fill="#A8AED6"/><rect x="20" y="40" width="24" height="3" rx="1.5" fill="#A8AED6"/><rect x="20" y="47" width="14" height="3" rx="1.5" fill="#A8AED6"/></svg>
-      <div>
-        <h2>Night before the exam</h2>
-        <p>All 12 lectures in one printable review: key facts, tables and easily confused pairs.</p>
-      </div>
-      <span class="btn btn--primary go">Open the review</span>
-    </a>
-
-    <a class="start z-cx" href="#/connections">
-      <svg class="char" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M16 18 L46 24 L22 46 L48 48" fill="none" stroke="#A8AED6" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="18" r="7" fill="#2DD4E8"/><circle cx="46" cy="24" r="7" fill="#A78BFA"/><circle cx="22" cy="46" r="7" fill="#FBBF24"/><circle cx="48" cy="48" r="7" fill="#F472B6"/></svg>
-      <div>
-        <h2>Connections</h2>
-        <p>Twelve ideas that come back across the lectures, and where each one appears.</p>
-      </div>
-      <span class="btn btn--primary go">See the connections</span>
-    </a>
-
-    <a class="start z-quiz" href="#/quiz">
-      <svg class="char" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#262B4D" stroke="#4ADE80" stroke-width="3"/><path d="M24 26 a8 8 0 1 1 11 7 c-2 1.5-3 3-3 6" fill="none" stroke="#4ADE80" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="46" r="2.6" fill="#4ADE80"/></svg>
-      <div>
-        <h2>Practice questions</h2>
-        <p>Exam-style scenarios with one best answer, the model reason, and why each other option is wrong.</p>
-      </div>
-      <span class="btn btn--primary go">Practise now</span>
-    </a>
-    </div>
 
     <section class="map" aria-label="Map of a web system">
       <div class="zones">
@@ -208,7 +179,39 @@ export function renderHome(main) {
       <div class="corner-head"><span class="zone-dot"></span><h2 id="corner-h">${ZONES.crypto.name}</h2></div>
       <p>Not web attacks: these two lectures are about keeping stored data secret, all the way down to the hard disk.</p>
       <div class="corner-grid">
-        ${TOPICS.filter((t) => t.zone === 'crypto').map((t) => cryptoCard(t, done)).join('')}
+        ${TOPICS.filter((t) => t.zone === 'crypto' && !t.final).map((t) => cryptoCard(t, done)).join('')}
+      </div>
+    </section>
+
+    <section class="tools" aria-label="Study tools">
+      <h2 class="tools-h">Study tools</h2>
+      <div class="starts">
+        <a class="start z-review" href="#/review">
+          <svg class="char" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="12" y="6" width="40" height="52" rx="6" fill="#262B4D" stroke="#FBBF24" stroke-width="3"/><rect x="20" y="16" width="24" height="4" rx="2" fill="#FBBF24"/><rect x="20" y="26" width="24" height="3" rx="1.5" fill="#A8AED6"/><rect x="20" y="33" width="20" height="3" rx="1.5" fill="#A8AED6"/><rect x="20" y="40" width="24" height="3" rx="1.5" fill="#A8AED6"/><rect x="20" y="47" width="14" height="3" rx="1.5" fill="#A8AED6"/></svg>
+          <div>
+            <h2>Night before the exam</h2>
+            <p>All 12 lectures in one printable review: key facts, tables and easily confused pairs.</p>
+          </div>
+          <span class="btn btn--primary go">Open the review</span>
+        </a>
+
+        <a class="start z-cx" href="#/connections">
+          <svg class="char" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M16 18 L46 24 L22 46 L48 48" fill="none" stroke="#A8AED6" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="18" r="7" fill="#2DD4E8"/><circle cx="46" cy="24" r="7" fill="#A78BFA"/><circle cx="22" cy="46" r="7" fill="#FBBF24"/><circle cx="48" cy="48" r="7" fill="#F472B6"/></svg>
+          <div>
+            <h2>Connections</h2>
+            <p>Twelve ideas that come back across the lectures, and where each one appears.</p>
+          </div>
+          <span class="btn btn--primary go">See the connections</span>
+        </a>
+
+        <a class="start z-quiz" href="#/quiz">
+          <svg class="char" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#262B4D" stroke="#4ADE80" stroke-width="3"/><path d="M24 26 a8 8 0 1 1 11 7 c-2 1.5-3 3-3 6" fill="none" stroke="#4ADE80" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="46" r="2.6" fill="#4ADE80"/></svg>
+          <div>
+            <h2>Practice questions</h2>
+            <p>Exam-style scenarios with one best answer, the model reason, and why each other option is wrong.</p>
+          </div>
+          <span class="btn btn--primary go">Practise now</span>
+        </a>
       </div>
     </section>
   </div>`;
