@@ -1,4 +1,4 @@
-// The exam plan: the professor's 43-item checklist for the TLS final, grouped by the nine
+// The exam plan: the professor's 43-item checklist for the Week 12 Exam (Ch17 TLS), grouped by the nine
 // parts. Each item is a tick box saved in this browser, and each part links to the exact
 // place on the TLS sheet (#/sheet/tls~<tab>) and to the matching practice questions.
 import { $, $$, esc } from './lib/util.js';
@@ -146,7 +146,10 @@ export function renderPlan(main) {
     </footer>
   </div>`;
 
-  main.addEventListener('change', (e) => {
+  // Listen on this page's own root (replaced on every render), not on the shared #main,
+  // so repeat visits don't stack duplicate handlers.
+  const root = $('.plan', main);
+  root.addEventListener('change', (e) => {
     const box = e.target.closest('[data-tick]');
     if (!box) return;
     const n = Number(box.dataset.tick);

@@ -1,4 +1,4 @@
-// Sheet: Transport Layer Security (Stallings Ch17, sections 17.1–17.3). The TLS final exam.
+// Sheet: Transport Layer Security (Stallings Ch17, sections 17.1–17.3). The Week 12 Exam topic.
 // Scope and facts follow the assignment checklist and Ch17 (pp. 533–552). SSH (17.4) is out.
 import { buildSheet, note, code, mistakes, qa } from '../lib/sheet.js';
 import { $, $$, esc } from '../lib/util.js';

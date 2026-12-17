@@ -796,7 +796,7 @@ export const EXTRA = [
   },
 ];
 
-// ---------------------------------------------------------------- Ch17 TLS (the final exam)
+// ---------------------------------------------------------------- Ch17 TLS (the Week 12 Exam)
 // 5 options (A–E), one correct — the assignment's format. Every item is on its checklist.
 export const TLS = [
   { lec: 17, level: 'easy', topic: 'tls', q: 'Which of these is a passive attack?',
