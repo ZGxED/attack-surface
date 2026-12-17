@@ -23,6 +23,8 @@ export const TOPICS = [
   { id: 'crypto',    zone: 'internal', title: 'Password storage and HTTPS', short: 'Passwords and HTTPS', lecture: 9, blurb: 'Salts, Argon2id and what HTTPS really protects.', ready: true, module: './crypto.js', part: 'db' },
   { id: 'modes',     zone: 'crypto', title: 'Block cipher modes of operation', short: 'Modes of operation', lecture: 11, blurb: 'Why ECB leaks pictures, and how CBC, CTR and XTS fix it.', ready: true, module: './modes.js' },
   { id: 'luks',      zone: 'crypto', title: 'Full disk encryption (LUKS)', short: 'Disk encryption', lecture: 12, blurb: 'One master key in a safe, opened by many keys.', ready: true, module: './luks.js' },
+  { id: 'tls',       zone: 'crypto', title: 'Transport Layer Security (TLS)', short: 'TLS', lecture: 17, refLabel: 'Chapter 17', final: true, blurb: 'How HTTPS protects data in transit: the handshake, the record protocol and TLS 1.3.', ready: true, module: './tls.js' },
 ];
 
 export const byId = (id) => TOPICS.find((t) => t.id === id);
+export const lecShort = (t) => (t.refLabel ? 'Ch 17' : 'L' + t.lecture);

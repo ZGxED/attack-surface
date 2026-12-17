@@ -4,7 +4,7 @@
 // the past quizzes. Not official questions: a study aid for reasoning, not answers to leak.
 //
 // Lecture 4 (SQL injection) is intentionally absent. Use its lecture page to revise it.
-import { TOPICS, byId } from './topics/index.js';
+import { TOPICS, byId, lecShort } from './topics/index.js';
 import { $, $$, esc, getConf } from './lib/util.js';
 
 // q = { lec, level: 'easy'|'medium'|'hard', topic, scenario?, q, options:[...4],
@@ -796,13 +796,198 @@ export const EXTRA = [
   },
 ];
 
-export const hasQuiz = (lec) => [...BANK, ...EXTRA].some((q) => q.lec === lec);
-export const quizCount = (lec) => [...BANK, ...EXTRA].filter((q) => q.lec === lec).length;
+// ---------------------------------------------------------------- Ch17 TLS (the final exam)
+// 5 options (A–E), one correct — the assignment's format. Every item is on its checklist.
+export const TLS = [
+  { lec: 17, level: 'easy', topic: 'tls', q: 'Which of these is a passive attack?',
+    options: ['Altering a message in transit', 'Impersonating another user', 'Eavesdropping on network traffic', 'Modifying information on a web site', 'Planting a Trojan-horse browser'],
+    answer: 2,
+    why: ['Altering data is an active attack.', 'Impersonation is an active attack.', 'A passive attack only reads or watches — eavesdropping fits.', 'Changing site content is active.', 'Installing a Trojan modifies the system, so it is active.'],
+    justify: 'A passive attack only observes (eavesdropping); altering, impersonating or modifying are all active attacks.', ref: 'Ch17 §17.1; checklist 1' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'In Table 17.1, the countermeasure for integrity threats is:',
+    options: ['Encryption and web proxies', 'Cryptographic checksums', 'Difficult to prevent', 'Cryptographic techniques (authentication)', 'Rate limiting'],
+    answer: 1,
+    why: ['That is the confidentiality countermeasure.', 'Cryptographic checksums detect modification — the integrity countermeasure.', 'That is said of denial of service.', 'That is the authentication countermeasure.', 'Rate limiting is not listed in Table 17.1.'],
+    justify: 'Table 17.1 pairs integrity with cryptographic checksums (confidentiality→encryption/proxies, DoS→difficult to prevent, authentication→cryptographic techniques).', ref: 'Ch17 Table 17.1; checklist 2' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'What is the main advantage of adding security at the network level (IPsec), per Figure 17.1?',
+    options: ['It is tailored to each application’s needs', 'It is transparent to end users and applications', 'It removes the need for TCP', 'It only protects the web browser', 'It compresses all traffic'],
+    answer: 1,
+    why: ['Being tailored to the application is the advantage of application-level security.', 'IPsec works below the application, so it is transparent and general-purpose.', 'IPsec runs with IP and TCP, it does not replace them.', 'It protects traffic generally, not just the browser.', 'IPsec is not a compression mechanism.'],
+    justify: 'Network-level security (IPsec) is transparent to users and applications and is a general-purpose solution; being tailored is the application-level advantage.', ref: 'Ch17 Figure 17.1; checklist 5' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'The three locations of Web security threats are:',
+    options: ['CPU, memory and disk', 'The web server, the web browser, and the network traffic between them', 'Client, CA and DNS', 'Record, Handshake and Alert', 'IP, TCP and HTTP'],
+    answer: 1,
+    why: ['Those are hardware components, not threat locations.', 'Threats sit at the server, the browser, or in the traffic between them.', 'The CA and DNS are not the three stated locations.', 'Those are TLS protocols, not threat locations.', 'Those are protocol layers, not threat locations.'],
+    justify: 'Web threats are grouped by location as the web server, the web browser, and the network traffic between them.', ref: 'Ch17 §17.1; checklist 3' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'TLS runs directly on top of which protocol?',
+    options: ['IP', 'UDP', 'TCP', 'HTTP', 'IPsec'],
+    answer: 2,
+    why: ['TLS sits above IP, not directly on it.', 'TLS uses TCP, not UDP (that is DTLS).', 'TLS runs on top of TCP and below the application.', 'HTTP runs on top of TLS, not the other way round.', 'IPsec is a separate, network-level option.'],
+    justify: 'TLS evolved from SSL and runs on top of TCP; application protocols like HTTP run on top of TLS.', ref: 'Ch17 §17.2; checklist 6' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'Which statement best describes a TLS session?',
+    options: ['A single temporary peer-to-peer link', 'An association created by the Handshake Protocol that many connections can share', 'One encrypted record', 'The TCP three-way handshake', 'A single HTTP request and response'],
+    answer: 1,
+    why: ['That describes a connection, not a session.', 'A session is the negotiated set of parameters from the handshake, reusable by many connections.', 'A record is one protected message, not a session.', 'That is TCP setup, below TLS.', 'That is application traffic carried over a connection.'],
+    justify: 'A session is an association created by the handshake (a set of crypto parameters); each connection belongs to one session and many connections can share it.', ref: 'Ch17 §17.2; checklist 8' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'Why does TLS use sessions?',
+    options: ['To encrypt the URL', 'To avoid negotiating new security parameters for every connection', 'To compress the data', 'To replace TCP', 'To store cookies'],
+    answer: 1,
+    why: ['Encrypting the URL is a property of HTTPS, not the reason for sessions.', 'A session lets many connections reuse the agreed parameters, avoiding a full renegotiation each time.', 'Compression is a separate, optional record step.', 'Sessions do not replace TCP.', 'Cookies are an application concern, not why sessions exist.'],
+    justify: 'Sessions exist so the expensive negotiation of security parameters is not repeated for every new connection.', ref: 'Ch17 §17.2; checklist 9' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'How large is the TLS master secret?',
+    options: ['16 bytes', '32 bytes', '48 bytes', '128 bytes', '384 bytes'],
+    answer: 2,
+    why: ['Too small.', 'Too small.', 'The master secret is 48 bytes (384 bits).', 'Not the stated size.', '384 is the size in bits, not bytes — 48 bytes = 384 bits.'],
+    justify: 'The master secret is a 48-byte (384-bit) value derived from the pre-master secret and the two randoms.', ref: 'Ch17 §17.2; checklist 11' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'Which of these is part of the connection state (not the session state)?',
+    options: ['Master secret', 'Peer certificate', 'Compression method', 'Sequence numbers', 'Session id'],
+    answer: 3,
+    why: ['The master secret is session state.', 'The peer certificate is session state.', 'The compression method is session state.', 'Sequence numbers (with randoms, write keys, IVs, MAC secrets) are connection state.', 'The session id is session state.'],
+    justify: 'Session state holds the id, peer certificate, compression method, cipher spec, master secret and is-resumable; connection state holds randoms, write keys/MAC secrets, IVs and sequence numbers.', ref: 'Ch17 §17.2; checklist 10' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'The Heartbeat Protocol is:',
+    options: ['One of the original three handshake-layer protocols', 'Defined in a separate RFC', 'Part of the record header', 'Used to close connections', 'A key-exchange method'],
+    answer: 1,
+    why: ['The original three are Handshake, Change Cipher Spec and Alert.', 'Heartbeat is a fourth protocol defined in a separate RFC.', 'It is not a header field.', 'close_notify closes connections, not Heartbeat.', 'It is not a key-exchange method.'],
+    justify: 'The Heartbeat Protocol is a later addition defined in a separate RFC, not one of the original three TLS-specific protocols.', ref: 'Ch17 §17.2; checklist 7' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'The Record Protocol provides which two services?',
+    options: ['Compression and fragmentation', 'Confidentiality and message integrity', 'Authentication and non-repudiation', 'Key exchange and session resumption', 'Routing and addressing'],
+    answer: 1,
+    why: ['Fragmentation and compression are steps, not the two services.', 'The Record Protocol provides confidentiality (encryption) and message integrity (a MAC).', 'Those are handshake-related goals, not the record’s two services.', 'Key exchange is the Handshake Protocol’s job.', 'Routing is a network-layer concern.'],
+    justify: 'The Record Protocol provides confidentiality (encryption) and message integrity (a MAC).', ref: 'Ch17 §17.2; checklist 12' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'What is the correct order of the Record Protocol steps?',
+    options: ['Encrypt → MAC → fragment → compress → add header', 'Fragment → compress → add MAC → encrypt → add header', 'Fragment → add MAC → compress → encrypt → add header', 'Compress → fragment → encrypt → add MAC → add header', 'Add MAC → fragment → compress → encrypt → add header'],
+    answer: 1,
+    why: ['Encryption is the fourth step, not the first.', 'Fragment, then optional compress, then MAC, then encrypt, then add the header.', 'Compression comes before the MAC, not after.', 'Fragmenting is first, before compression.', 'The MAC is added after fragment and compress, not first.'],
+    justify: 'The order is fragment → compress (optional) → add MAC → encrypt → add header.', ref: 'Ch17 Figure 17.3; checklist 13' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'The maximum Record Protocol fragment size is:',
+    options: ['1,024 bytes', '4,096 bytes', '16,384 (2¹⁴) bytes', '65,535 bytes', '48 bytes'],
+    answer: 2,
+    why: ['Too small.', 'Too small.', 'Fragments are at most 2¹⁴ = 16,384 bytes.', 'Not the stated maximum.', 'That is the master-secret size, not the fragment size.'],
+    justify: 'Each record fragment is at most 2¹⁴ (16,384) bytes.', ref: 'Ch17 §17.2; checklist 14' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'In the TLS Record Protocol, the MAC is:',
+    options: ['computed after encryption, over the ciphertext', 'computed before encryption, over a sequence number plus the data', 'optional and usually skipped', 'identical to the compression step', 'only used during the handshake'],
+    answer: 1,
+    why: ['TLS computes the MAC before encryption, not after.', 'The MAC (HMAC) covers a sequence number and the data, and is computed before encryption.', 'The MAC provides integrity and is not skipped.', 'Compression is a different step.', 'The MAC protects every record, not only handshake messages.'],
+    justify: 'TLS uses HMAC over a sequence number plus the data, computed before encryption (MAC-then-encrypt).', ref: 'Ch17 §17.2; checklist 15' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'Why does TLS use a variable padding length?',
+    options: ['To compress the data', 'To make attacks based on message length harder', 'To authenticate the server', 'To speed up encryption', 'Because RC4 requires it'],
+    answer: 1,
+    why: ['Padding is not compression.', 'Beyond rounding to a block multiple, a variable length hides the true message length.', 'Authentication comes from certificates, not padding.', 'Padding does not speed encryption up.', 'RC4 is a stream cipher and needs no block padding.'],
+    justify: 'Padding rounds the length to a multiple of the block size, and a variable padding length makes length-based attacks harder.', ref: 'Ch17 §17.2; checklist 17' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'Which of these is NOT one of the four TLS record content types?',
+    options: ['change_cipher_spec', 'alert', 'handshake', 'application_data', 'heartbeat_request'],
+    answer: 4,
+    why: ['A valid content type.', 'A valid content type.', 'A valid content type.', 'A valid content type (opaque to TLS).', 'Heartbeat is a separate protocol/RFC, not one of the four record content types.'],
+    justify: 'The four content types are change_cipher_spec, alert, handshake and application_data; heartbeat is a separate protocol.', ref: 'Ch17 §17.2; checklist 18' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'The Change Cipher Spec message is:',
+    options: ['two bytes: a level and a code', 'a single byte with value 1 that copies the pending state into the current state', '48 bytes of key material', 'the first handshake message', 'an HTTP header'],
+    answer: 1,
+    why: ['That describes an Alert message.', 'It is one byte (value 1) and switches the pending cipher state to current.', 'It carries no key material.', 'client_hello is the first handshake message.', 'It is a TLS protocol message, not an HTTP header.'],
+    justify: 'Change Cipher Spec is a single byte with value 1 that copies the pending state into the current state.', ref: 'Ch17 §17.2; checklist 19' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'A TLS Alert message consists of:',
+    options: ['one byte with value 1', 'two bytes: a level (warning = 1, fatal = 2) and an alert code', 'three bytes: type, length and content', '48 bytes', 'a full X.509 certificate'],
+    answer: 1,
+    why: ['That is the Change Cipher Spec message.', 'An alert is two bytes: a level and a code.', 'That is the structure of a handshake message.', 'Not the alert size.', 'An alert does not carry a certificate.'],
+    justify: 'An Alert is two bytes: a level (warning = 1, fatal = 2) and an alert code.', ref: 'Ch17 §17.2; checklist 20' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'Which alert is a warning rather than fatal?',
+    options: ['bad_record_mac', 'handshake_failure', 'unsupported_certificate', 'decryption_failed', 'decrypt_error'],
+    answer: 2,
+    why: ['A bad MAC is a fatal alert.', 'A handshake failure is fatal.', 'unsupported_certificate is given as a warning example.', 'A decryption failure is fatal.', 'A decrypt error is fatal.'],
+    justify: 'bad_record_mac and handshake_failure are fatal (the connection closes immediately); unsupported_certificate is a warning.', ref: 'Ch17 §17.2; checklist 22' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'What happens immediately after a fatal alert?',
+    options: ['The connection is compressed', 'TLS immediately closes the connection', 'The handshake restarts', 'The alert is ignored', 'The session id is reused'],
+    answer: 1,
+    why: ['A fatal alert does not trigger compression.', 'After a fatal alert, TLS closes the connection at once.', 'It does not restart the handshake.', 'A fatal alert cannot be ignored.', 'The session becomes non-resumable, not reused.'],
+    justify: 'A fatal alert causes TLS to close the connection immediately.', ref: 'Ch17 §17.2; checklist 21' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'The purpose of the Handshake Protocol is to:',
+    options: ['fragment and encrypt application data', 'authenticate the peers and negotiate the algorithms and keys', 'close the connection cleanly', 'compress the data', 'assign IP addresses'],
+    answer: 1,
+    why: ['That is the Record Protocol’s job.', 'The handshake authenticates the peers and agrees algorithms and keys before any data.', 'close_notify closes the connection.', 'Compression is an optional record step.', 'Addressing is a network-layer concern.'],
+    justify: 'The Handshake Protocol authenticates the peers and negotiates the algorithms and keys, before any application data is sent.', ref: 'Ch17 §17.2; checklist 23' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'In which handshake phase does the server send its certificate and server_hello_done?',
+    options: ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4', 'After application data starts'],
+    answer: 1,
+    why: ['Phase 1 is the hellos.', 'Phase 2 is server authentication and key exchange: certificate, optional key-exchange/request, then server_hello_done.', 'Phase 3 is the client’s key exchange.', 'Phase 4 is change_cipher_spec and finished.', 'The handshake completes before application data.'],
+    justify: 'Phase 2 carries the server’s certificate (and optional messages) and ends with server_hello_done.', ref: 'Ch17 Figure 17.6; checklist 25' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'The first element of a cipher suite specifies the:',
+    options: ['hash used for the MAC', 'key-exchange method', 'compression method', 'certificate type', 'record version'],
+    answer: 1,
+    why: ['The MAC/hash is part of the CipherSpec, not the first element.', 'A cipher suite’s first element is the key-exchange method.', 'Compression is negotiated separately.', 'The certificate type is not the first element.', 'The version is in the hello, not the cipher suite’s first element.'],
+    justify: 'The first element of a cipher suite is the key-exchange method (the rest is the CipherSpec).', ref: 'Ch17 §17.2; checklist 26' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'The Random field in the hello messages acts as a:',
+    options: ['session id', 'nonce that helps prevent replay attacks', 'master secret', 'MAC key', 'padding value'],
+    answer: 1,
+    why: ['The session id is a separate field.', 'The Random is a nonce, used against replay.', 'The master secret is derived later, not the Random itself.', 'It is not the MAC key.', 'It is not padding.'],
+    justify: 'The Random is a nonce that helps prevent replay attacks (and feeds master-secret derivation).', ref: 'Ch17 §17.2; checklist 27' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'Which key-exchange method has no authentication and is open to man-in-the-middle?',
+    options: ['RSA', 'Fixed Diffie–Hellman', 'Ephemeral Diffie–Hellman', 'Anonymous Diffie–Hellman', 'Elliptic-curve certificate exchange'],
+    answer: 3,
+    why: ['RSA key exchange uses the server’s certified public key.', 'Fixed DH uses certified parameters.', 'Ephemeral DH is signed and is the most secure option.', 'Anonymous DH has no authentication, so it is open to man-in-the-middle.', 'Not one of the four stated methods.'],
+    justify: 'Anonymous Diffie–Hellman has no authentication and is open to man-in-the-middle; ephemeral DH is the most secure option.', ref: 'Ch17 §17.2; checklist 28' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'With RSA key exchange, the pre-master secret is:',
+    options: ['computed independently by each side', 'created by the client and encrypted with the server’s public key', 'sent in the clear in client_hello', 'the same value as the session id', 'generated by the certificate authority'],
+    answer: 1,
+    why: ['Independent computation describes Diffie–Hellman, not RSA.', 'With RSA the client creates the pre-master secret and encrypts it with the server’s public key.', 'It is never sent in the clear.', 'It is unrelated to the session id.', 'The CA signs certificates; it does not make the pre-master secret.'],
+    justify: 'With RSA, the client generates the pre-master secret and encrypts it with the server’s public key; with DH each side computes it.', ref: 'Ch17 §17.2; checklist 31' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'What does the PRF (pseudorandom function) do in TLS?',
+    options: ['It validates the certificate', 'It expands a small secret into longer blocks of key material', 'It compresses the record', 'It generates the session id', 'It closes the connection'],
+    answer: 1,
+    why: ['Certificate validation is a PKI concern.', 'The PRF (built on HMAC) expands a small secret into the longer key material needed.', 'It is not a compression function.', 'It does not generate the session id.', 'close_notify closes the connection.'],
+    justify: 'The PRF, built on HMAC, expands a small secret into longer blocks of secure key material.', ref: 'Ch17 §17.2; checklist 33' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'BEAST is best described as a:',
+    options: ['compression-based cookie attack', 'chosen-plaintext attack against SSL/TLS', 'denial-of-service flood', 'forgery of an X.509 certificate', 'key-exchange downgrade'],
+    answer: 1,
+    why: ['That describes CRIME, not BEAST.', 'BEAST (Browser Exploit Against SSL/TLS) is a chosen-plaintext attack.', 'A flood is a DoS attack, not BEAST.', 'Certificate forgery is a PKI attack.', 'BEAST is not a downgrade attack.'],
+    justify: 'BEAST is a chosen-plaintext attack against SSL/TLS; CRIME is the compression-based cookie attack.', ref: 'Ch17 §17.2; checklist 35' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'CRIME is an attack that:',
+    options: ['floods the server with handshake requests', 'uses data compression to recover web cookies, enabling session hijacking', 'forges an X.509 certificate', 'is a chosen-plaintext attack named for the browser', 'breaks RSA key exchange directly'],
+    answer: 1,
+    why: ['A handshake flood is a DoS attack.', 'CRIME exploits compression to recover cookies, allowing session hijacking.', 'That is a PKI attack, not CRIME.', 'That describes BEAST.', 'CRIME does not break RSA.'],
+    justify: 'CRIME uses data compression to recover web cookies, which allows session hijacking — a reason TLS 1.3 removed compression.', ref: 'Ch17 §17.2; checklist 35' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'Which feature was REMOVED in TLS 1.3?',
+    options: ['Diffie–Hellman key exchange', 'Authenticated encryption (AEAD)', 'Compression', 'The Record Protocol', 'The Finished message'],
+    answer: 2,
+    why: ['DH/ECDH is what 1.3 relies on.', 'AEAD is required in 1.3, not removed.', 'Compression was removed (CRIME).', 'The Record Protocol remains.', 'The Finished message remains.'],
+    justify: 'TLS 1.3 removed compression (along with RSA key exchange, renegotiation, RC4, the CCS protocol, and more).', ref: 'Ch17 §17.2; checklist 37' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'Why does TLS 1.3 drop RSA key exchange in favour of (EC)DH?',
+    options: ['RSA is too slow to compute', 'So a stolen server private key cannot expose past handshakes — a fresh key is negotiated each time', 'RSA cannot be used in certificates', 'DH does not need certificates at all', 'To make compression possible'],
+    answer: 1,
+    why: ['Speed is not the stated reason.', 'With RSA key exchange a stolen private key exposes every past handshake; (EC)DH gives a fresh key each time (forward secrecy).', 'RSA is still used for signatures in certificates.', 'Authenticated DH still relies on certificates.', '1.3 removed compression, so that is not the reason.'],
+    justify: 'RSA key exchange has no forward secrecy — a later key theft exposes past sessions; (EC)DH negotiates a fresh key per handshake.', ref: 'Ch17 §17.2; checklist 38' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'A “1-RTT” handshake means:',
+    options: ['the handshake uses exactly one cipher suite', 'secure data can flow after a single round trip', 'only one certificate is sent', 'the master secret is one byte', 'renegotiation happens once'],
+    answer: 1,
+    why: ['It refers to round trips, not cipher-suite count.', 'TLS 1.3 sends key-exchange data early so secure data flows after one round trip.', 'It is not about the number of certificates.', 'The master secret is 48 bytes.', 'It is not about renegotiation (which 1.3 removed).'],
+    justify: '1-RTT means one round trip before secure data flows; the client sends key-exchange data before the cipher suite is agreed.', ref: 'Ch17 §17.2; checklist 39' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'The three protections HTTPS provides are:',
+    options: ['compression, caching and speed', 'encryption, data integrity and authentication', 'authentication, authorisation and accounting', 'encryption, compression and routing', 'firewall, proxy and VPN'],
+    answer: 1,
+    why: ['Those are performance features, not security protections.', 'HTTPS gives encryption, data integrity and authentication.', 'That is the “AAA” access model, not HTTPS’s protections.', 'Compression and routing are not HTTPS protections.', 'Those are separate network tools.'],
+    justify: 'HTTPS provides encryption, data integrity and authentication.', ref: 'Ch17 §17.3; checklist 41' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'Which parts of the communication does HTTPS encrypt?',
+    options: ['Only the document body', 'Only the password field', 'The URL, the document, form contents, cookies and HTTP headers', 'Only the cookies', 'Nothing — it only authenticates the server'],
+    answer: 2,
+    why: ['Far more than the body is encrypted.', 'Not just one field.', 'HTTPS encrypts the URL, document, form contents, cookies and HTTP headers.', 'Not just cookies.', 'HTTPS encrypts as well as authenticates.'],
+    justify: 'HTTPS encrypts the URL, the document, form contents, cookies and the HTTP headers.', ref: 'Ch17 §17.3; checklist 41' },
+  { lec: 17, level: 'easy', topic: 'tls', q: 'What is the correct order to start an HTTPS connection?',
+    options: ['TLS handshake → TCP connection → HTTP request', 'TCP connection → TLS handshake → first HTTP request', 'HTTP request → TCP connection → TLS handshake', 'TLS handshake → HTTP request → TCP connection', 'DNS lookup → HTTP request → TLS handshake'],
+    answer: 1,
+    why: ['TCP must be established before the TLS handshake.', 'TCP connects, then TLS handshakes, then the first HTTP request is sent.', 'The HTTP request comes last, not first.', 'TCP comes before both the handshake and HTTP.', 'The HTTP request cannot precede the TLS handshake on HTTPS.'],
+    justify: 'The order is TCP connection → TLS handshake → first HTTP request.', ref: 'Ch17 §17.3; checklist 42' },
+  { lec: 17, level: 'medium', topic: 'tls', q: 'How is a TLS connection closed correctly, and what should happen on an unexpected TCP close?',
+    options: ['The server sends a FIN and the client ignores it', 'Each side sends a close_notify alert; an unexpected TCP close should raise a security warning', 'The client deletes the session id and nothing else', 'A fatal alert must come from the CA', 'The master secret is sent to confirm closure'],
+    answer: 1,
+    why: ['A bare TCP FIN is not the correct TLS close, and it should not be silently ignored.', 'Each side sends close_notify; a TCP close with no close_notify should trigger a security warning.', 'Deleting the id is not the closing procedure.', 'The CA is not involved in closing a connection.', 'The master secret is never sent to close.'],
+    justify: 'Correct closure is each side sending a close_notify alert; an unexpected TCP close (no close_notify) should raise a security warning.', ref: 'Ch17 §17.3; checklist 43' },
+];
+
+export const hasQuiz = (lec) => [...BANK, ...EXTRA, ...TLS].some((q) => q.lec === lec);
+export const quizCount = (lec) => [...BANK, ...EXTRA, ...TLS].filter((q) => q.lec === lec).length;
 
 // ---------------------------------------------------------------- UI
 const LEVEL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Advanced' };
 
-function all() { return [...BANK, ...EXTRA].sort((a, b) => a.lec - b.lec); }
+function all() { return [...BANK, ...EXTRA, ...TLS].sort((a, b) => a.lec - b.lec); }
 
 export function renderQuiz(main, lecFilter) {
   const bank = all();
@@ -822,7 +1007,7 @@ export function renderQuiz(main, lecFilter) {
       <label>Lecture
         <select class="input" data-lec>
           <option value="0">All lectures (${bank.length})</option>
-          ${lecs.map((n) => { const t = byId(bank.find((q) => q.lec === n).topic); return `<option value="${n}" ${n === lecFilter ? 'selected' : ''}>L${n} ${esc(t.short)} (${bank.filter((q) => q.lec === n).length})</option>`; }).join('')}
+          ${lecs.map((n) => { const t = byId(bank.find((q) => q.lec === n).topic); return `<option value="${n}" ${n === lecFilter ? 'selected' : ''}>${lecShort(t)} ${esc(t.short)} (${bank.filter((q) => q.lec === n).length})</option>`; }).join('')}
         </select>
       </label>
       <span class="quiz-score" data-score aria-live="polite"></span>
@@ -845,7 +1030,7 @@ export function renderQuiz(main, lecFilter) {
     const picked = seen.has(q) ? q._picked : undefined;
     const done = picked !== undefined;
     card.innerHTML = `
-      <div class="quiz-meta"><a class="quiz-lec z-${t.zone}" href="#/sheet/${q.topic}">L${q.lec} ${esc(t.short)}</a><span class="quiz-level quiz-level--${q.level}">${LEVEL_LABEL[q.level]}</span></div>
+      <div class="quiz-meta"><a class="quiz-lec z-${t.zone}" href="#/sheet/${q.topic}">${lecShort(t)} ${esc(t.short)}</a><span class="quiz-level quiz-level--${q.level}">${LEVEL_LABEL[q.level]}</span></div>
       ${q.scenario ? `<p class="quiz-scenario">${q.scenario}</p>` : ''}
       <p class="quiz-q">${q.q}</p>
       <ol class="quiz-opts" type="A">

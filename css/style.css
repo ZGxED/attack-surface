@@ -805,3 +805,25 @@ tr.is-on td { background: rgba(45, 212, 232, .08); }
 .quiz-ctrl .btn--primary { margin-left: auto; }
 @media (max-width: 560px) { .quiz-bar select { min-width: 0; width: 100%; } .quiz-bar label { width: 100%; } }
 .exam-practise { margin: 1.4rem 0 .2rem; text-align: center; }
+
+/* final-exam banner + TLS sheet bits */
+.final-banner { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; text-decoration: none;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--crypto) 22%, var(--surface)), var(--surface) 70%);
+  border: 2px solid color-mix(in srgb, var(--crypto) 55%, transparent); border-radius: var(--r-lg);
+  padding: 1rem 1.3rem; margin-bottom: 1.4rem; }
+.final-banner:hover { border-color: var(--crypto); }
+.final-tag { flex: none; align-self: flex-start; font-family: var(--f-head); font-size: .75rem; letter-spacing: .04em;
+  background: var(--crypto); color: var(--bg); padding: .25rem .6rem; border-radius: 999px; }
+.final-body { flex: 1; min-width: 14rem; display: flex; flex-direction: column; gap: .15rem; }
+.final-body strong { color: var(--text); font-size: 1.15rem; }
+.final-body span { color: var(--dim); }
+.final-banner .go { margin-left: auto; background: var(--crypto); color: var(--bg); }
+@media (max-width: 640px) { .final-banner .go { margin-left: 0; } }
+.tls-cmp tr[data-row] { cursor: pointer; }
+.tls-cmp tr[data-row]:hover td { background: rgba(244,114,182,.08); }
+.tls-cmp tr[aria-expanded="true"] td { background: rgba(244,114,182,.14); }
+.tls-cmp .tls-13 { color: var(--safe); }
+.tls-why { margin-top: .8rem; background: var(--raised); border-left: 3px solid var(--crypto); padding: .7rem .9rem; border-radius: 8px; }
+.tls-why p { margin: 0; max-width: 80ch; }
+.tls-compare { overflow-x: auto; }
+.tls-cmp { min-width: 30rem; }

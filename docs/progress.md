@@ -32,6 +32,8 @@ Last updated: 2026-12-17
 
 ## Changelog
 
+- **2026-12-17, TLS final added.** Scope change: Ch17 TLS is now IN scope (it is the final — a 5-mark report + a 15-mark closed-book MCQ, per Assignment.pdf). New sheet `#/sheet/tls` (topic `tls`, shown as "Chapter 17"): handshake + record-protocol diagrams, an interactive TLS 1.2 vs 1.3 table, the 9 report parts as exam tabs, deep-dive confusions/attacks. 36 TLS MCQs (5 options A–E, the assignment format) in the quiz, every item on the assignment checklist. A "Final exam" banner on the home page. Report itself is the student's own work — not written here.
+
 - **2026-12-17, question bank.** `#/quiz`: 38 exam-style questions (scenario, one best answer A–D, one-line model justification, and why each other option is wrong), for every lecture except L4. Lecture filter + per-question reveal + a correct/answered tally; deep link `#/quiz/<lec>`. Each sheet links to its own lecture's questions. L5 and L10 wrote without a safety block this time; L4 stays out by design.
 
 - **2026-12-17, roadmap (light).** `#/connections`: 12 cross-lecture ideas as a grid (ideas × lectures) with details, also folded on every sheet. Journey steps accept `inspect: [{tab, code}]`; used on access, auth and misconfig. Self-rating per sheet (`attack-surface:confidence`), shown on map chips and as "Revise these first" on the review page.

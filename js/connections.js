@@ -1,6 +1,6 @@
 // Ideas that cross lectures: each thread links the places where the same idea comes back.
 // Used by the #/connections page (a grid: threads × lectures) and by a block on every sheet.
-import { TOPICS, byId } from './topics/index.js';
+import { TOPICS, byId, lecShort } from './topics/index.js';
 import { $, $$, esc } from './lib/util.js';
 
 // links: { topicId: 'how this idea shows up in that lecture' }
@@ -44,6 +44,7 @@ export const THREADS = [
       crypto: 'HTTPS protects only up to TLS termination; HSTS is learned over HTTPS (the first visit is unprotected).',
       ssrf: 'HTTPS does not decide whether the reader should fetch that URL.',
       xss: 'The <code>Secure</code> cookie flag doesn’t stop XSS on a real HTTPS page.',
+      tls: 'TLS is what HTTPS runs on; it protects data up to TLS termination and authenticates the server by certificate, but decides nothing about the request itself.',
     },
   },
   {
@@ -130,6 +131,7 @@ export const THREADS = [
       foundations: 'CIA: integrity is its own goal.',
       modes: 'CTR is malleable (“Pay $100” → “$900”): add a MAC (Encrypt-then-MAC).',
       luks: 'XTS has no authentication: tampering gives undetected garbage.',
+      tls: 'The Record Protocol adds a MAC for integrity; anonymous Diffie–Hellman gives encryption with no authentication (man-in-the-middle).',
     },
   },
 ];
@@ -161,7 +163,7 @@ export function renderConnections(main) {
     <h1>Connections</h1>
     <p class="lead">The same few ideas come back across the course. Exam questions often test one of them in a new setting. Pick a row to see where it appears.</p>
     <div class="table-wrap"><table class="cx-grid">
-      <thead><tr><th scope="col">Idea</th>${cols.map((t) => `<th scope="col"><a href="#/sheet/${t.id}" title="${esc(t.title)}">L${t.lecture}</a></th>`).join('')}</tr></thead>
+      <thead><tr><th scope="col">Idea</th>${cols.map((t) => `<th scope="col"><a href="#/sheet/${t.id}" title="${esc(t.title)}">${lecShort(t)}</a></th>`).join('')}</tr></thead>
       <tbody>${THREADS.map((th, i) => `<tr data-row="${i}">
         <th scope="row"><button type="button" class="cx-row" data-pick="${i}" aria-pressed="${i === 0}">${esc(th.title)}</button></th>
         ${cols.map((t) => `<td>${th.links[t.id] ? `<span class="cx-dot z-${t.zone}" title="${esc(t.short)}" aria-label="appears in L${t.lecture}"></span>` : ''}</td>`).join('')}
@@ -176,7 +178,7 @@ export function renderConnections(main) {
     $$('tr[data-row]', main).forEach((r) => r.classList.toggle('is-on', Number(r.dataset.row) === i));
     detail.innerHTML = `<h2>${esc(th.title)}</h2><p class="cx-idea">${esc(th.idea)}</p>
       <ul class="cx-where">${cols.filter((t) => th.links[t.id]).map((t) => `
-        <li class="z-${t.zone}"><a href="#/sheet/${t.id}"><b>L${t.lecture}</b> ${esc(t.short)}</a><span>${th.links[t.id]}</span></li>`).join('')}</ul>`;
+        <li class="z-${t.zone}"><a href="#/sheet/${t.id}"><b>${lecShort(t)}</b> ${esc(t.short)}</a><span>${th.links[t.id]}</span></li>`).join('')}</ul>`;
   };
   $$('[data-pick]', main).forEach((b) => b.addEventListener('click', () => pick(Number(b.dataset.pick))));
   pick(0);

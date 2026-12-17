@@ -9,8 +9,8 @@ function chip(t, done) {
   const state = conf ? CONF_STATE[conf] : done.has(t.id) ? 'Studied' : t.ready ? 'Open' : 'Soon';
   const cls = ['chip', `z-${t.zone}`, t.ready ? 'is-ready' : 'is-soon', done.has(t.id) ? 'is-done' : '', conf ? `conf-${conf}` : ''].join(' ');
   return `<a class="${cls}" href="#/sheet/${t.id}">
-    <span class="chip-num" aria-hidden="true">${done.has(t.id) ? '✓' : `L${t.lecture}`}</span>
-    <span class="chip-body"><span class="chip-title">${esc(t.short)}</span><span class="chip-sub">Lecture ${t.lecture}</span></span>
+    <span class="chip-num" aria-hidden="true">${done.has(t.id) ? '✓' : (t.refLabel ? 'Ch17' : `L${t.lecture}`)}</span>
+    <span class="chip-body"><span class="chip-title">${esc(t.short)}</span><span class="chip-sub">${t.refLabel || ('Lecture ' + t.lecture)}</span></span>
     <span class="chip-state">${state}</span>
   </a>`;
 }
@@ -83,6 +83,15 @@ export function renderHome(main) {
         <span>${done.size} of ${TOPICS.length} studied<small>saved in this browser</small></span>
       </div>
     </header>
+
+    <a class="final-banner" href="#/sheet/tls">
+      <span class="final-tag">Final exam</span>
+      <span class="final-body">
+        <strong>Transport Layer Security (TLS) — Chapter 17</strong>
+        <span>The handshake, the record protocol, TLS 1.3 and HTTPS. Report + closed-book MCQ. Open the sheet, then practise the questions.</span>
+      </span>
+      <span class="btn btn--primary go">Study TLS</span>
+    </a>
 
     <div class="starts">
     <a class="start z-start" href="#/sheet/${start.id}">

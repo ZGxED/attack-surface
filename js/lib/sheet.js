@@ -20,7 +20,7 @@ export function renderSheetShell(main, topic) {
     <header class="sheet-hero">
       <div>
         <h1>${esc(topic.title)}</h1>
-        <p class="meta">Lecture ${topic.lecture}, ${esc(z.name.toLowerCase())}: ${esc(z.tag)}</p>
+        <p class="meta">${topic.refLabel || ('Lecture ' + topic.lecture)}, ${esc(z.name.toLowerCase())}: ${esc(z.tag)}</p>
         <p class="lead">${esc(topic.blurb)}</p>
       </div>
       <div class="chars" aria-hidden="true">
