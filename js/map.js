@@ -1,369 +1,320 @@
-// The main drawing: a schematic of one web system with detail callouts.
-import { TOPICS } from './topics/index.js';
-import { $, $$, esc, getDone, reducedMotion, sleep } from './lib/util.js';
+// Home page: coloured zones (attacker → client → server → internal) + crypto corner.
+import { TOPICS, ZONES } from './topics/index.js';
+import { character } from './lib/characters.js';
+import { $, $$, esc, getDone, reducedMotion } from './lib/util.js';
 
-// Callout bubble positions. `to` is where the leader line ends (omit for none).
-// `comp` is the component that lights up together with the bubble.
-const CALLOUTS = {
-  boundaries: { x: 512, y: 150, comp: null },
-  attacker:   { x: 418, y: 52, to: [395, 78], comp: 'attacker' },
-  sqlmap:     { x: 470, y: 214, to: [440, 214], comp: 'attacker' },
-  browser:    { x: 470, y: 770, to: [440, 755], comp: 'browser' },
-  wire:       { x: 470, y: 545, to: [500, 486], comp: 'wire' },
-  webserver:  { x: 660, y: 690, to: [660, 648], comp: 'webserver' },
-  login:      { x: 1072, y: 362, comp: 'app' },
-  gate:       { x: 1072, y: 472, comp: 'app' },
-  fetcher:    { x: 1072, y: 582, comp: 'app' },
-  query:      { x: 1072, y: 692, comp: 'app' },
-  email:      { x: 1452, y: 80, to: [1422, 100], comp: 'email' },
-  db:         { x: 1452, y: 560, to: [1422, 580], comp: 'db' },
-  disk:       { x: 1188, y: 812, to: [1220, 812], comp: 'disk' },
-  'disk-keys':{ x: 1552, y: 812, to: [1520, 812], comp: 'disk' },
-};
+function chip(t, done) {
+  const state = done.has(t.id) ? 'Studied' : t.ready ? 'Open' : 'Soon';
+  const cls = ['chip', `z-${t.zone}`, t.ready ? 'is-ready' : 'is-soon', done.has(t.id) ? 'is-done' : ''].join(' ');
+  return `<a class="${cls}" href="#/sheet/${t.id}">
+    <span class="chip-num" aria-hidden="true">${done.has(t.id) ? '✓' : `L${t.lecture}`}</span>
+    <span class="chip-body"><span class="chip-title">${esc(t.short)}</span><span class="chip-sub">Lecture ${t.lecture}</span></span>
+    <span class="chip-state">${state}</span>
+  </a>`;
+}
 
-// One ordinary request, following Lecture 1's "walk through one request".
+const chipsFor = (zone, part, done) =>
+  TOPICS.filter((t) => t.zone === zone && (!part || t.part === part)).map((t) => chip(t, done)).join('');
+
+const browserArt = `
+<svg viewBox="0 0 120 90" width="104" height="78" aria-hidden="true">
+  <rect x="4" y="6" width="112" height="80" rx="10" fill="#1F2440" stroke="#2DD4E8" stroke-width="3"/>
+  <path d="M4 26 H116" stroke="#2DD4E8" stroke-width="3"/>
+  <circle cx="16" cy="16" r="3.5" fill="#FF5D6C"/><circle cx="27" cy="16" r="3.5" fill="#FBBF24"/><circle cx="38" cy="16" r="3.5" fill="#4ADE80"/>
+  <rect x="16" y="38" width="60" height="8" rx="4" fill="#2DD4E8" opacity=".7"/>
+  <rect x="16" y="52" width="88" height="6" rx="3" fill="#A8AED6" opacity=".5"/>
+  <rect x="16" y="64" width="70" height="6" rx="3" fill="#A8AED6" opacity=".5"/>
+</svg>`;
+
+// One ordinary request, following Lecture 1's walk-through, then the attacker's turn.
+// kind: req (cyan envelope), res (green), atk (red). topic: the chip that breaks if this check fails.
 const TRACE = [
-  { at: [250, 470], comp: 'browser', t: 'Browser', c: 'The browser sends the session cookie and a request for the grades page.' },
-  { at: [515, 470], comp: 'wire', t: 'Network', c: 'The request crosses boundary B1 inside HTTPS. From here on, everything the browser sent is untrusted input.' },
-  { at: [660, 470], comp: 'webserver', t: 'Web server', c: 'TLS ends here and the request is passed to the application.' },
-  { at: [960, 360], comp: 'app', t: 'Authentication', c: 'The server validates the session and identifies the student: who are you?' },
-  { at: [960, 470], comp: 'app', t: 'Authorization', c: 'The server checks permission for the requested record: may you do this action on this object?' },
-  { at: [960, 690], comp: 'app', t: 'Query', c: 'A parameterized query asks the database for that student’s rows only.' },
-  { at: [1320, 600], comp: 'db', t: 'Database', c: 'Crossing boundary B2, the database returns the authorized data.' },
-  { at: [960, 690], comp: 'app', t: 'Encode', c: 'The server encodes the result for the HTML page it is building.' },
-  { at: [250, 470], comp: 'browser', t: 'Response', c: 'The HTTPS response arrives. Security checks followed the data the whole way.' },
+  { on: 'client', kind: 'req', t: 'You click "My grades"',
+    c: 'Your browser builds a request and attaches your session cookie, so the server can tell it is you.',
+    wire: 'GET /grades\nCookie: session=7f3a…' },
+  { on: 'link-cs', kind: 'req', t: 'Across the internet, inside HTTPS', topic: 'crypto',
+    c: 'HTTPS wraps the request so nobody on the network can read or change it. It now crosses trust boundary B1: from here on, the server must treat it as untrusted.',
+    fail: 'No HTTPS: anyone on the Wi-Fi can read the cookie.' },
+  { on: 'server', kind: 'req', t: 'The web server receives it', topic: 'misconfig',
+    c: 'The web server (Apache, Nginx…) accepts the request and hands it to the application.',
+    fail: 'Default pages, debug errors or open folders give secrets away.' },
+  { on: 'server', kind: 'req', t: 'Who are you?', topic: 'auth',
+    c: 'The application reads your session cookie and finds out who you are. This is authentication.',
+    fail: 'Weak login or guessable sessions: someone else becomes "you".' },
+  { on: 'server', kind: 'req', t: 'Are you allowed?', topic: 'access',
+    c: 'Knowing who you are is not enough. It checks that these grades are yours to see. This is authorization (access control).',
+    fail: 'Change ?id=5 to ?id=6 and read a classmate\'s grades.' },
+  { on: 'link-si', kind: 'req', t: 'The server asks the database', topic: 'sqli',
+    c: 'The question crosses trust boundary B2. It is written in advance, and your ID goes in separately as a value (a prepared statement).',
+    wire: 'SELECT course, grade FROM grades\nWHERE student_id = ?',
+    fail: 'Input glued into the SQL can rewrite the question.' },
+  { on: 'internal', kind: 'res', t: 'The database answers', topic: 'crypto',
+    c: 'It sends back only your rows. Passwords stored here are hashed, never in plain text.',
+    wire: 'CCY3101 | A\nCCY3102 | B+',
+    fail: 'Plain or weakly hashed passwords leak if the database is stolen.' },
+  { on: 'server', kind: 'res', t: 'The server builds the page', topic: 'xss',
+    c: 'It puts the data into HTML encoded as text, so anything inside it is shown, not run.',
+    wire: '<td>CCY3101</td><td>A</td>',
+    fail: 'Unencoded data can become a script in someone\'s browser.' },
+  { on: 'client', kind: 'res', t: 'Your grades appear', 
+    c: 'Every zone checked the request on the way. That is a normal, safe request.' },
+  { on: 'attacker', kind: 'atk', t: 'Now the attacker\'s turn', topics: ['recon', 'sqlmap', 'ssrf'],
+    c: 'The attacker sends the same kind of request, but with crafted input. They first map the system (Recon), may automate it (SQLMap), or trick the server into calling internal services for them (SSRF). Every topic on this map is one of the checks above going wrong.' },
 ];
 
-function svgMarkup() {
+export function renderHome(main) {
   const done = getDone();
-  const bubbles = [];
-  for (const t of TOPICS) {
-    for (const spot of t.spots) {
-      const c = CALLOUTS[spot];
-      if (!c) continue;
-      const cls = ['callout', done.has(t.id) ? 'is-done' : '', t.ready ? '' : 'is-soon'].join(' ');
-      bubbles.push(`
-        <a class="${cls}" href="#/sheet/${t.id}" data-topic="${t.id}" data-comp="${c.comp || ''}"
-           aria-label="Detail ${t.letter}: ${esc(t.title)} (Lecture ${t.lecture})">
-          ${c.to ? `<line class="leader" x1="${c.x}" y1="${c.y}" x2="${c.to[0]}" y2="${c.to[1]}"/>` : ''}
-          <circle class="bubble" cx="${c.x}" cy="${c.y}" r="21"/>
-          <text x="${c.x}" y="${c.y + 1}">${t.letter}</text>
-          <circle class="tick" cx="${c.x + 16}" cy="${c.y - 16}" r="6"/>
-        </a>`);
-    }
-  }
+  const pct = done.size / TOPICS.length;
+  const C = 2 * Math.PI * 17;
+  const start = TOPICS.find((t) => t.zone === 'start');
 
-  return `
-<svg class="map-svg" viewBox="0 0 1600 880" role="img" aria-labelledby="map-title map-desc">
-  <title id="map-title">Blueprint of a web system</title>
-  <desc id="map-desc">An attacker and a user's browser on the left, connected over HTTPS to a web server and an application.
-  The application talks to an email provider, an internal service and a database, which sits on an encrypted disk.
-  Lettered callouts link to the detail sheet for each topic.</desc>
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#DCEBF7"/></marker>
-    <marker id="arrow-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#7FA8CC"/></marker>
-    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#FF7A66"/></marker>
-    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(220,235,247,.18)" stroke-width="2"/></pattern>
-    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
-      <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  </defs>
+  main.innerHTML = `
+  <div class="wrap">
+    <header class="home-head">
+      <div>
+        <h1>Attack Surface</h1>
+        <p>Pick a part of the system and see how it gets attacked, and how to stop it.</p>
+      </div>
+      <span class="spacer"></span>
+      <div class="progress-pill" aria-label="Your progress">
+        <svg class="progress-ring" viewBox="0 0 42 42" aria-hidden="true"><circle class="bg" cx="21" cy="21" r="17"/><circle class="fg" cx="21" cy="21" r="17" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
+        <span>${done.size} of ${TOPICS.length} studied<small>saved in this browser</small></span>
+      </div>
+    </header>
 
-  <!-- trust zones -->
-  <rect class="zone" x="22" y="22" width="460" height="836"/>
-  <text class="zone-lbl" x="40" y="846">UNTRUSTED: ANYONE'S DEVICE</text>
-  <rect class="zone" x="545" y="232" width="1033" height="626"/>
-  <text class="zone-lbl" x="562" y="846">UNIVERSITY SYSTEMS</text>
-  <rect class="zone" x="1160" y="22" width="418" height="178"/>
-  <text class="zone-lbl" x="1176" y="188">EXTERNAL SERVICE</text>
+    <a class="start z-start" href="#/sheet/${start.id}">
+      ${character('student', 'happy', { size: 64, label: 'student' })}
+      <div>
+        <h2>New to security? Start here</h2>
+        <p>${esc(start.blurb)} Lecture 1, in five minutes.</p>
+      </div>
+      <span class="btn btn--primary go">Start with the basics</span>
+    </a>
 
-  <!-- trust boundaries (Lecture 1, B1–B3) -->
-  <g class="boundaries" data-comp="boundaries">
-    <path class="boundary" d="M512 30 V850"/>
-    <text class="lbl-xs" x="520" y="46">B1</text>
-    <text class="lbl-xs" x="520" y="62">public input</text>
-    <path class="boundary" d="M1168 250 V850"/>
-    <text class="lbl-xs" x="1176" y="270">B2</text>
-    <text class="lbl-xs" x="1176" y="286">privileged data</text>
-    <path class="boundary" d="M780 214 H1570"/>
-    <text class="lbl-xs" x="790" y="206">B3 third-party dependency</text>
-  </g>
+    <section class="map" aria-label="Map of a web system">
+      <div class="zones">
+        <div class="zone z-attacker" data-zone="attacker">
+          <div class="zone-head"><span class="zone-dot"></span><h2>${ZONES.attacker.name}</h2></div>
+          <p class="zone-tag">${ZONES.attacker.tag}</p>
+          <div class="zone-art">${character('attacker', 'sly', { size: 96, label: 'attacker' })}</div>
+          <p class="zone-note">Explores the system and sends crafted input.</p>
+          ${chipsFor('attacker', null, done)}
+        </div>
 
-  <!-- ATTACKER -->
-  <g class="component" data-comp="attacker">
-    <rect class="hit" x="60" y="70" width="380" height="190"/>
-    <rect class="ink-fill" x="60" y="78" width="380" height="170"/>
-    <path class="ink" d="M60 104 H440"/>
-    <circle class="ink-thin" cx="78" cy="91" r="5"/><circle class="ink-thin" cx="94" cy="91" r="5"/>
-    <text class="lbl" x="112" y="99" style="font-size:18px">Attacker’s terminal</text>
-    <g style="font-family:var(--f-code)">
-      <text class="lbl-sm" x="76" y="136" style="font-family:'JetBrains Mono',monospace;font-size:13px">$ site:example.edu inurl:admin</text>
-      <text class="lbl-sm" x="76" y="162" style="font-family:'JetBrains Mono',monospace;font-size:13px">$ katana -u $BASE -d 1</text>
-      <text class="lbl-sm" x="76" y="188" style="font-family:'JetBrains Mono',monospace;font-size:13px">$ ffuf -u $BASE/FUZZ -w common.txt</text>
-      <text class="lbl-sm" x="76" y="214" style="font-family:'JetBrains Mono',monospace;font-size:13px">$ sqlmap -r request.txt -p findUser</text>
-    </g>
-  </g>
-  <path d="M440 236 C 500 250, 540 330, 578 392" fill="none" stroke="#FF7A66" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#arrow-red)"/>
-  <text class="lbl-xs" x="548" y="300" style="fill:#FFA394">crafted</text><text class="lbl-xs" x="548" y="316" style="fill:#FFA394">requests</text>
+        <div class="link" data-zone="link-ac" aria-hidden="true"><span class="lbls"><span class="link-lbl">tricks</span></span></div>
 
-  <!-- BROWSER -->
-  <g class="component" data-comp="browser">
-    <rect class="hit" x="60" y="320" width="380" height="490"/>
-    <rect class="ink-fill" x="60" y="330" width="380" height="470"/>
-    <path class="ink" d="M60 362 H440"/>
-    <path class="ink-thin" d="M72 362 V340 H190 V362"/>
-    <text class="lbl-xs" x="82" y="356">Student portal</text>
-    <rect class="ink-thin" x="76" y="374" width="348" height="26"/>
-    <text class="lbl-xs" x="86" y="392">https://portal.example.edu/grades</text>
-    <text class="lbl" x="80" y="436">Browser</text>
-    <text class="lbl-sm" x="80" y="460">runs JavaScript, keeps local state</text>
-    <!-- DOM tree -->
-    <g class="ink-thin">
-      <rect x="100" y="492" width="70" height="28"/><rect x="100" y="556" width="70" height="28"/>
-      <rect x="200" y="556" width="70" height="28"/><rect x="300" y="556" width="90" height="28"/>
-      <rect x="200" y="620" width="70" height="28"/>
-      <path d="M135 520 V540 H345 V556 M135 540 V556 M235 540 V556 M235 584 V620"/>
-    </g>
-    <text class="lbl-xs" x="114" y="511">html</text><text class="lbl-xs" x="116" y="575">head</text>
-    <text class="lbl-xs" x="216" y="575">body</text><text class="lbl-xs" x="314" y="575">script</text>
-    <text class="lbl-xs" x="222" y="639">p</text>
-    <text class="lbl-xs" x="290" y="510">the DOM: the live page</text>
-    <!-- cookie jar -->
-    <path class="ink-thin" d="M92 700 h80 v62 h-80 z M100 692 h64 v8 h-64 z"/>
-    <circle class="ink-thin" cx="120" cy="730" r="9"/><circle class="ink-thin" cx="146" cy="742" r="7"/>
-    <text class="lbl-sm" x="186" y="724">session cookie</text>
-    <text class="lbl-xs" x="186" y="744">HttpOnly, Secure, SameSite</text>
-  </g>
+        <div class="zone z-client" data-zone="client">
+          <div class="zone-head"><span class="zone-dot"></span><h2>${ZONES.client.name}</h2></div>
+          <p class="zone-tag">${ZONES.client.tag}</p>
+          <div class="zone-art">${character('student', 'happy', { size: 84, label: 'student' })}${browserArt}</div>
+          <p class="zone-note">Runs the page and keeps your session cookie.</p>
+          ${chipsFor('client', null, done)}
+        </div>
 
-  <!-- NETWORK -->
-  <g class="component" data-comp="wire">
-    <rect class="hit" x="440" y="452" width="140" height="40"/>
-    <path class="flow" d="M440 462 H578"/>
-    <path class="flow" d="M578 480 H442"/>
-    <rect x="501" y="456" width="22" height="18" fill="#0A2B4E" stroke="#DCEBF7" stroke-width="1.5"/>
-    <path d="M505 456 v-6 a7 7 0 0 1 14 0 v6" fill="none" stroke="#DCEBF7" stroke-width="1.5"/>
-    <text class="lbl-xs" x="522" y="508">HTTPS</text>
-  </g>
+        <div class="link" data-zone="link-cs" aria-hidden="true">
+          <span class="lbls-top"><span class="link-lbl">HTTPS</span></span>
+          <span class="lbls"><span class="link-lbl is-boundary">B1</span></span>
+        </div>
 
-  <!-- WEB SERVER / PROXY -->
-  <g class="component" data-comp="webserver">
-    <rect class="hit" x="580" y="370" width="160" height="280"/>
-    <rect class="ink-fill" x="580" y="380" width="160" height="268"/>
-    <text class="lbl" x="594" y="410" style="font-size:19px">Web server</text>
-    <text class="lbl-xs" x="594" y="428">and proxy</text>
-    <g class="ink-thin">
-      <rect x="592" y="444" width="136" height="40"/><rect x="592" y="494" width="136" height="40"/>
-      <rect x="592" y="544" width="136" height="40"/><rect x="592" y="594" width="136" height="40"/>
-    </g>
-    <text class="lbl-xs" x="602" y="469">TLS termination</text>
-    <text class="lbl-xs" x="602" y="519">error pages</text>
-    <text class="lbl-xs" x="602" y="569">files, /backup/</text>
-    <text class="lbl-xs" x="602" y="619">response headers</text>
-  </g>
-  <path class="flow" d="M740 470 H798"/>
+        <div class="zone z-server" data-zone="server">
+          <div class="zone-head"><span class="zone-dot"></span><h2>${ZONES.server.name}</h2></div>
+          <p class="zone-tag">${ZONES.server.tag}</p>
+          <div class="zone-art">${character('server', 'happy', { size: 96, label: 'server' })}</div>
+          <div class="part-box"><h3>Web server</h3>${chipsFor('server', 'web', done)}</div>
+          <div class="part-box"><h3>Application</h3>${chipsFor('server', 'app', done)}</div>
+        </div>
 
-  <!-- APPLICATION -->
-  <g class="component" data-comp="app">
-    <rect class="hit" x="800" y="290" width="320" height="480"/>
-    <rect class="ink-fill" x="800" y="292" width="320" height="476"/>
-    <text class="lbl" x="816" y="320">Application</text>
-    <text class="lbl-xs" x="930" y="320">business rules, checks</text>
-    <g class="ink-thin">
-      <rect x="816" y="334" width="288" height="56"/>
-      <rect x="816" y="444" width="288" height="56"/>
-      <rect x="816" y="554" width="288" height="56"/>
-      <rect x="816" y="664" width="288" height="56"/>
-      <path d="M960 390 V444 M960 500 V554 M960 610 V664" stroke-dasharray="3 4"/>
-    </g>
-    <text class="lbl-sm" x="830" y="360" style="fill:#DCEBF7">Login, MFA and sessions</text>
-    <text class="lbl-xs" x="830" y="378">who are you?</text>
-    <text class="lbl-sm" x="830" y="470" style="fill:#DCEBF7">Access check</text>
-    <text class="lbl-xs" x="830" y="488">may you do this to this object?</text>
-    <text class="lbl-sm" x="830" y="580" style="fill:#DCEBF7">Document fetcher</text>
-    <text class="lbl-xs" x="830" y="598">the server makes its own requests</text>
-    <text class="lbl-sm" x="830" y="690" style="fill:#DCEBF7">Query builder</text>
-    <text class="lbl-xs" x="830" y="708">turns input into SQL</text>
-  </g>
+        <div class="link" data-zone="link-si" aria-hidden="true">
+          <span class="lbls-top"><span class="link-lbl">SQL</span></span>
+          <span class="lbls"><span class="link-lbl is-boundary">B2</span></span>
+        </div>
 
-  <!-- EMAIL -->
-  <g class="component" data-comp="email">
-    <rect class="hit" x="1220" y="56" width="200" height="110"/>
-    <rect class="ink-fill" x="1220" y="64" width="200" height="96"/>
-    <path class="ink-thin" d="M1236 82 h44 v30 h-44 z M1236 82 l22 16 l22 -16"/>
-    <text class="lbl" x="1292" y="98" style="font-size:19px">Email provider</text>
-    <text class="lbl-xs" x="1292" y="118">delivers reset links</text>
-  </g>
-  <path class="flow-dim" d="M1000 334 C 1000 220, 1100 112, 1216 112"/>
-  <text class="lbl-xs" x="1112" y="160">reset link</text>
+        <div class="zone z-internal" data-zone="internal">
+          <div class="zone-head"><span class="zone-dot"></span><h2>${ZONES.internal.name}</h2></div>
+          <p class="zone-tag">${ZONES.internal.tag}</p>
+          <div class="zone-art">${character('database', 'happy', { size: 92, label: 'database' })}${character('service', 'calm', { size: 66, label: 'internal service' })}</div>
+          <div class="part-box"><h3>Database</h3>${chipsFor('internal', 'db', done)}</div>
+          <p class="zone-note">Internal services: only the server can reach them, which is what SSRF abuses.</p>
+        </div>
+      </div>
 
-  <!-- INTERNAL SERVICE -->
-  <rect class="zone" x="1196" y="296" width="236" height="140" style="stroke-dasharray:6 4"/>
-  <text class="lbl-xs" x="1206" y="428">internal network only</text>
-  <g class="component" data-comp="internal">
-    <rect class="hit" x="1216" y="310" width="200" height="100"/>
-    <rect class="ink-fill" x="1216" y="312" width="200" height="96"/>
-    <text class="lbl" x="1232" y="342" style="font-size:19px">Internal service</text>
-    <text class="lbl-xs" x="1232" y="364" style="font-family:'JetBrains Mono',monospace;font-size:12px">resource:8081</text>
-    <text class="lbl-xs" x="1232" y="384" style="font-family:'JetBrains Mono',monospace;font-size:12px">/internal/report</text>
-  </g>
-  <path class="flow-dim" d="M1104 582 C 1150 582, 1160 380, 1212 370"/>
-  <text class="lbl-xs" x="1120" y="520" transform="rotate(-70 1130 520)">GET url</text>
+      <div class="map-foot">
+        <div class="legend" aria-label="Legend">
+          <span class="z-attacker"><i></i>attacker</span>
+          <span class="z-client"><i></i>client side</span>
+          <span class="z-server"><i></i>server side</span>
+          <span class="z-internal"><i></i>internal side</span>
+          <span>B1, B2 = trust boundaries</span>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn btn--primary z-client" type="button" data-trace>Follow one request</button>
+      </div>
+      <div class="packet" aria-hidden="true" hidden>${character('email', 'happy', { size: 46 })}<span class="packet-lbl"></span></div>
+      <div class="trace-box" data-kind="idle">
+        <div class="trace-text" aria-live="polite">
+          <p class="trace-idle">New here? Press <strong>Follow one request</strong> and walk a normal request through every zone, one step at a time. Each step shows which topic breaks if that check is missing.</p>
+        </div>
+        <div class="trace-ctrl" hidden>
+          <span class="step-dots" aria-hidden="true">${TRACE.map(() => '<i></i>').join('')}</span>
+          <span class="spacer"></span>
+          <button class="btn btn--small" type="button" data-tback>Back</button>
+          <button class="btn btn--small btn--primary z-client" type="button" data-tnext>Next</button>
+          <button class="btn btn--small" type="button" data-tclose aria-label="Close the walk-through">Close</button>
+        </div>
+      </div>
+    </section>
 
-  <!-- DATABASE -->
-  <g class="component" data-comp="db">
-    <rect class="hit" x="1216" y="480" width="210" height="240"/>
-    <path class="ink-fill" d="M1220 510 a100 22 0 0 1 200 0 v180 a100 22 0 0 1 -200 0 z"/>
-    <path class="ink" d="M1220 510 a100 22 0 0 0 200 0"/>
-    <path class="ink-thin" d="M1220 560 a100 22 0 0 0 200 0"/>
-    <text class="lbl" x="1290" y="556" style="font-size:19px">DBMS</text>
-    <text class="lbl-xs" x="1246" y="612">logins</text>
-    <text class="lbl-xs" x="1330" y="612">grades</text>
-    <text class="lbl-xs" x="1246" y="642">password verifiers</text>
-    <text class="lbl-xs" x="1246" y="672" style="font-family:'JetBrains Mono',monospace;font-size:11px">$argon2id$v=19$m=19456…</text>
-  </g>
-  <path class="flow" d="M1104 690 C 1150 690, 1170 640, 1216 630"/>
-  <text class="lbl-xs" x="1128" y="660">SQL</text>
+    <section class="corner z-crypto" aria-labelledby="corner-h">
+      <div class="corner-head"><span class="zone-dot"></span><h2 id="corner-h">${ZONES.crypto.name}</h2></div>
+      <p>Not web attacks: these two lectures are about keeping stored data secret, all the way down to the hard disk.</p>
+      <div class="corner-grid">
+        ${TOPICS.filter((t) => t.zone === 'crypto').map((t) => cryptoCard(t, done)).join('')}
+      </div>
+    </section>
+  </div>`;
 
-  <!-- DISK -->
-  <path class="ink-thin" d="M1320 712 V770" stroke-dasharray="3 4"/>
-  <g class="component" data-comp="disk">
-    <rect class="hit" x="1220" y="770" width="300" height="80"/>
-    <rect class="ink-fill" x="1220" y="776" width="300" height="70"/>
-    <g class="ink-thin">
-      <path d="M1258 776 v70 M1296 776 v70 M1334 776 v70 M1372 776 v70 M1410 776 v70 M1448 776 v70 M1486 776 v70"/>
-    </g>
-    <rect class="hatch" x="1221" y="777" width="298" height="68"/>
-    <text class="lbl-sm" x="1232" y="868" style="fill:#DCEBF7">Disk, encrypted sector by sector</text>
-  </g>
-
-  <!-- callouts -->
-  ${bubbles.join('')}
-
-  <!-- travelling request -->
-  <circle class="packet" r="9" cx="-50" cy="-50" aria-hidden="true"/>
-</svg>`;
+  drawPixels(main);
+  wireTrace(main);
 }
 
-export function renderMap(container) {
-  container.innerHTML = `
-  <p class="pan-hint">Swipe sideways to see the whole drawing, or use the index below.</p>
-  <div class="map-wrap">
-    ${svgMarkup()}
-    <div class="callout-tip" role="status" aria-live="polite"></div>
-  </div>
-  <div class="map-toolbar">
-    <div class="legend" aria-label="Legend">
-      <span><i class="l-normal"></i>normal data flow</span>
-      <span><i class="l-attack"></i>attacker</span>
-      <span><i class="l-fix"></i>repair</span>
-      <span><i class="l-boundary"></i>trust boundary</span>
+function cryptoCard(t, done) {
+  const art = t.id === 'modes'
+    ? `<div class="pix" aria-hidden="true">
+         <figure><canvas width="8" height="8" data-pix="plain"></canvas><figcaption>picture</figcaption></figure>
+         <figure><canvas width="8" height="8" data-pix="ecb"></canvas><figcaption>ECB</figcaption></figure>
+         <figure><canvas width="8" height="8" data-pix="cbc"></canvas><figcaption>CBC</figcaption></figure>
+       </div>`
+    : `<svg viewBox="0 0 130 96" width="150" height="110" aria-hidden="true">
+         <rect x="27" y="8" width="76" height="70" rx="10" fill="#F472B6"/>
+         <rect x="35" y="16" width="60" height="54" rx="6" fill="#161A2E" opacity=".25"/>
+         <circle cx="65" cy="43" r="15" fill="#FDE2F0"/><circle cx="65" cy="43" r="5" fill="#F472B6"/>
+         <path d="M65 28 v7 M65 51 v7 M50 43 h7 M73 43 h7" stroke="#F472B6" stroke-width="3"/>
+         <g fill="#FBBF24">
+           <circle cx="14" cy="88" r="6"/><rect x="18" y="86" width="16" height="4" rx="2"/>
+           <circle cx="65" cy="88" r="6"/><rect x="69" y="86" width="16" height="4" rx="2"/>
+           <circle cx="112" cy="88" r="6"/><rect x="92" y="86" width="16" height="4" rx="2"/>
+         </g>
+       </svg>`;
+  return `<a class="crypto-card ${t.ready ? 'is-ready' : ''}" href="#/sheet/${t.id}">
+    ${art}
+    <div>
+      <h3>${esc(t.title)}</h3>
+      <p>${esc(t.blurb)}</p>
+      <span class="chip-state">Lecture ${t.lecture}, ${done.has(t.id) ? 'studied' : t.ready ? 'open' : 'soon'}</span>
     </div>
-    <span class="spacer"></span>
-    <button class="btn" type="button" data-trace>Trace one request</button>
-  </div>
-  <p class="trace-caption" aria-live="polite">Click a lettered bubble to open its detail sheet, or trace one ordinary request through the system first.</p>`;
-
-  wireCallouts(container);
-  wireTrace(container);
+  </a>`;
 }
 
-function wireCallouts(root) {
-  const wrap = $('.map-wrap', root);
-  const tip = $('.callout-tip', root);
-  const svg = $('svg', root);
-
-  const light = (comp, on) => {
-    if (!comp) return;
-    $$(`.component[data-comp="${comp}"]`, svg).forEach((g) => g.classList.toggle('is-lit', on));
-  };
-
-  $$('.callout', svg).forEach((a) => {
-    const t = TOPICS.find((x) => x.id === a.dataset.topic);
-    const show = () => {
-      a.classList.add('is-lit');
-      light(a.dataset.comp, true);
-      tip.innerHTML = `${esc(t.title)}<small>Lecture ${t.lecture}${t.ready ? '' : ' (sheet coming soon)'}</small>`;
-      const b = a.querySelector('circle.bubble').getBoundingClientRect();
-      const w = wrap.getBoundingClientRect();
-      let left = b.left - w.left + b.width + 8;
-      if (left + 260 > w.width) left = b.left - w.left - 270;
-      tip.style.left = `${Math.max(4, left)}px`;
-      tip.style.top = `${b.top - w.top - 6}px`;
-      tip.classList.add('is-on');
-    };
-    const hide = () => {
-      a.classList.remove('is-lit');
-      light(a.dataset.comp, false);
-      tip.classList.remove('is-on');
-    };
-    a.addEventListener('mouseenter', show);
-    a.addEventListener('focus', show);
-    a.addEventListener('mouseleave', hide);
-    a.addEventListener('blur', hide);
-  });
-
-  // Hovering a component lights its bubbles too.
-  $$('.component', svg).forEach((g) => {
-    const comp = g.dataset.comp;
-    const bubbles = $$(`.callout[data-comp="${comp}"]`, svg);
-    g.addEventListener('mouseenter', () => { g.classList.add('is-lit'); bubbles.forEach((b) => b.classList.add('is-lit')); });
-    g.addEventListener('mouseleave', () => { g.classList.remove('is-lit'); bubbles.forEach((b) => b.classList.remove('is-lit')); });
-    g.addEventListener('click', () => { if (bubbles[0]) bubbles[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+// Tiny ECB-vs-CBC teaser: the same heart, "encrypted" two ways.
+function drawPixels(root) {
+  const HEART = ['........', '.XX..XX.', 'XXXXXXXX', 'XXXXXXXX', '.XXXXXX.', '..XXXX..', '...XX...', '........'];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const palette = ['#F472B6', '#2DD4E8', '#A78BFA', '#FBBF24', '#4ADE80', '#FF5D6C', '#EEF0FF', '#3A4170'];
+  $$('canvas[data-pix]', root).forEach((cv) => {
+    const g = cv.getContext('2d');
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const on = HEART[y][x] === 'X';
+      let col;
+      if (cv.dataset.pix === 'plain') col = on ? '#F472B6' : '#282E52';
+      else if (cv.dataset.pix === 'ecb') col = on ? '#FBBF24' : '#2DD4E8'; // same block in → same block out
+      else col = palette[Math.floor(rnd() * palette.length)];
+      g.fillStyle = col; g.fillRect(x, y, 1, 1);
+    }
   });
 }
 
 function wireTrace(root) {
-  const btn = $('[data-trace]', root);
-  const cap = $('.trace-caption', root);
-  const svg = $('svg', root);
-  const dot = $('.packet', svg);
-  let running = false;
+  const map = $('.map', root);
+  const box = $('.trace-box', root);
+  const text = $('.trace-text', box);
+  const ctrl = $('.trace-ctrl', box);
+  const dots = $$('.step-dots i', box);
+  const packet = $('.packet', root);
+  const plabel = $('.packet-lbl', packet);
+  const start = $('[data-trace]', root);
+  const back = $('[data-tback]', box);
+  const next = $('[data-tnext]', box);
+  const KIND = { req: 'request', res: 'response', atk: 'crafted' };
+  const TOPIC_NAME = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
+  let i = -1;
+  const home = box.parentNode, homeNext = box.nextSibling;
+  const narrow = () => window.matchMedia('(max-width: 1080px)').matches;
 
-  const moveTo = (from, to, ms) => new Promise((resolve) => {
-    if (reducedMotion()) { dot.setAttribute('cx', to[0]); dot.setAttribute('cy', to[1]); return resolve(); }
-    const start = performance.now();
-    const step = (now) => {
-      const k = Math.min(1, (now - start) / ms);
-      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      dot.setAttribute('cx', from[0] + (to[0] - from[0]) * e);
-      dot.setAttribute('cy', from[1] + (to[1] - from[1]) * e);
-      k < 1 ? requestAnimationFrame(step) : resolve();
-    };
-    requestAnimationFrame(step);
+  const target = (s) => $(`[data-zone="${s.on}"]`, root);
+  function place(animate = true) {
+    if (i < 0) return;
+    const el = target(TRACE[i]);
+    const m = map.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const isLink = TRACE[i].on.startsWith('link');
+    const x = isLink ? r.left + r.width / 2 - 23 : r.right - 70;
+    const y = isLink ? r.top + r.height / 2 - 23 : r.top + 14;
+    packet.style.transition = animate && !reducedMotion() ? '' : 'none';
+    packet.style.transform = `translate(${x - m.left}px, ${y - m.top}px)`;
+  }
+
+  function show(n) {
+    i = Math.max(0, Math.min(TRACE.length - 1, n));
+    const s = TRACE[i];
+    const hints = s.topics || (s.topic ? [s.topic] : []);
+    $$('[data-zone]', root).forEach((z) => z.classList.toggle('is-active', z.dataset.zone === s.on));
+    $$('.chip', root).forEach((c) => c.classList.toggle('is-hint', hints.some((h) => c.getAttribute('href') === `#/sheet/${h}`)));
+    dots.forEach((d, j) => { d.classList.toggle('on', j < i); d.classList.toggle('now', j === i); });
+    box.dataset.kind = s.kind;
+    packet.dataset.kind = s.kind;
+    packet.hidden = false;
+    plabel.textContent = KIND[s.kind];
+    const topicLinks = hints.map((h) => TOPIC_NAME[h]).filter(Boolean)
+      .map((t) => `<a class="trace-topic z-${t.zone}" href="#/sheet/${t.id}">${esc(t.short)} <small>L${t.lecture}</small></a>`).join('');
+    text.innerHTML = `
+      <p class="trace-step">Step ${i + 1} of ${TRACE.length}</p>
+      <h3>${esc(s.t)}</h3>
+      <p>${esc(s.c)}</p>
+      ${s.wire ? `<pre class="trace-wire">${esc(s.wire)}</pre>` : ''}
+      ${s.fail ? `<p class="trace-fail"><b>If this check is missing:</b> ${esc(s.fail)} ${topicLinks}</p>` : topicLinks ? `<p class="trace-fail">${topicLinks}</p>` : ''}`;
+    back.disabled = i === 0;
+    next.textContent = i === TRACE.length - 1 ? 'Start again' : 'Next';
+    // On narrow screens the zones stack: put the explanation right under the active zone.
+    if (narrow()) {
+      target(s).after(box);
+      box.scrollIntoView({ block: 'end', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    } else if (box.parentNode !== home) home.insertBefore(box, homeNext);
+    place();
+  }
+
+  function close() {
+    i = -1;
+    packet.hidden = true;
+    box.dataset.kind = 'idle';
+    box.classList.remove('is-on');
+    ctrl.hidden = true;
+    start.hidden = false;
+    $$('.is-active, .is-hint', root).forEach((z) => z.classList.remove('is-active', 'is-hint'));
+    if (box.parentNode !== home) home.insertBefore(box, homeNext);
+    text.innerHTML = '<p class="trace-idle">Press <strong>Follow one request</strong> to walk it through again.</p>';
+    start.focus();
+  }
+
+  start.addEventListener('click', () => {
+    ctrl.hidden = false; start.hidden = true; box.classList.add('is-on');
+    place(false);
+    show(0);
+    next.focus();
   });
-
-  btn.addEventListener('click', async () => {
-    if (running) return;
-    running = true; btn.disabled = true;
-    let prev = TRACE[0].at;
-    for (let i = 0; i < TRACE.length; i++) {
-      const s = TRACE[i];
-      $$('.component', svg).forEach((g) => g.classList.toggle('is-lit', g.dataset.comp === s.comp));
-      cap.innerHTML = `<strong>${i + 1} of ${TRACE.length}: ${s.t}</strong>${s.c}`;
-      await moveTo(prev, s.at, i === 0 ? 1 : 900);
-      prev = s.at;
-      await sleep(reducedMotion() ? 2600 : 1700);
-    }
-    $$('.component', svg).forEach((g) => g.classList.remove('is-lit'));
-    dot.setAttribute('cx', -50); dot.setAttribute('cy', -50);
-    cap.innerHTML = '<strong>That was the safe path.</strong>Every lettered bubble marks a place where one of these steps can fail. Open one to see how.';
-    btn.textContent = 'Trace it again';
-    btn.disabled = false; running = false;
+  next.addEventListener('click', () => show(i === TRACE.length - 1 ? 0 : i + 1));
+  back.addEventListener('click', () => show(i - 1));
+  $('[data-tclose]', box).addEventListener('click', close);
+  box.addEventListener('keydown', (e) => {
+    if (i < 0) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); show(i + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); show(i - 1); }
+    if (e.key === 'Escape') close();
   });
-}
-
-// Small locator thumbnail used at the top of each sheet.
-const LOC = {
-  attacker: [60, 78, 380, 170], browser: [60, 330, 380, 470], wire: [440, 452, 140, 40],
-  webserver: [580, 380, 160, 268], app: [800, 292, 320, 476], email: [1220, 64, 200, 96],
-  db: [1220, 488, 200, 224], disk: [1220, 776, 300, 70], internal: [1216, 312, 200, 96],
-};
-export function locatorSVG(topic) {
-  const comps = new Set(topic.spots.map((s) => CALLOUTS[s]?.comp).filter(Boolean));
-  const boxes = Object.entries(LOC).map(([k, [x, y, w, h]]) =>
-    `<rect class="loc-box ${comps.has(k) ? 'loc-on' : ''}" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('');
-  return `<svg class="locator" viewBox="0 0 1600 880" aria-hidden="true">${boxes}</svg>`;
+  // Phones fire resize while scrolling (the address bar), so only re-lay out when the layout really changes.
+  let wasNarrow = narrow();
+  window.addEventListener('resize', () => {
+    if (i < 0) return;
+    if (narrow() !== wasNarrow) { wasNarrow = narrow(); show(i); } else place(false);
+  });
 }

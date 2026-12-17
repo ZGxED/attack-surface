@@ -1,67 +1,95 @@
 // Detail D: SQL injection (Lecture 4)
 import { buildSheet, note, code, mistakes } from '../lib/sheet.js';
-import { renderQuery, run, runPrepared, getDB, classify } from '../lib/sqlengine.js';
+import { renderQuery, run, runPrepared, getDB } from '../lib/sqlengine.js';
 import { $, $$, esc } from '../lib/util.js';
+import { journey } from './sqli-journey.js';
 
 const PASSWORDS = ['ali-2026', 'khalid#pass', 'sara.secret', 'Adm1n!portal', 'green-door', 'mona_pw_77'];
 
-// ---------------------------------------------------------------- picture
-const picture = {
-  title: 'The picture',
+// ---------------------------------------------------------------- try it (guided, everyone)
+const tryIt = {
+  intro: 'A real database runs in your browser with made-up users',
   html: `
-  <div class="picture">
-    <div class="analogy">
-      <p>Picture a clerk who follows a printed form to the letter: <em>“Find every student whose name contains ____.”</em> You fill in the blank, the clerk reads the whole sheet out loud and does exactly what it says.</p>
-      <p>An honest student writes <code>ali</code>. A tricky one writes something that <em>closes the blank early</em> and adds a new instruction after it. The clerk can’t tell which words came from the form and which came from you, so your words become orders.</p>
-      <p>That is SQL injection. The developer writes a query with a blank, glues your text into it, and sends the whole string to the database. If your text can end the value and start writing SQL, you control the query.</p>
-      ${note('The one question this whole lecture asks', '<p>When untrusted text reaches a database, can it still change the <strong>grammar</strong> of the SQL, or is it forced to stay a <strong>value</strong>?</p>')}
-      <h3 style="font-size:1.3rem;margin:1.5rem 0 .5rem">SQL words you need for this sheet</h3>
-      <ul style="font-size:1.02rem;padding-left:1.2rem">
-        <li><code>SELECT a, b FROM t WHERE …</code> picks columns from rows that match a condition.</li>
-        <li><code>'text'</code>: quotes mark where a text value starts and ends.</li>
-        <li><code>LIKE '%ali%'</code>: <code>%</code> matches any run of characters, <code>_</code> matches exactly one.</li>
-        <li><code>AND</code>, <code>OR</code> combine conditions. <code>AND</code> is evaluated first.</li>
-        <li><code>#</code> (MySQL) starts a comment: the database ignores the rest of the line.</li>
-      </ul>
-    </div>
-    <figure class="fig frame">
-      <div class="code-label" style="color:var(--chalk-dim)">The developer’s query, with your input glued in</div>
-      <div class="query-view" data-pic-query style="margin-top:.5rem"></div>
+  <div class="guided">
+    <ol class="g-steps">
+      <li data-step="1"><span class="n">1</span><div><p>Type a username, like <code>sara</code>.</p><p>It sits inside the quotes, in a grey box: the database reads it as a name.</p></div></li>
+      <li data-step="2"><span class="n">2</span><div><p>Press <strong>Try the trick</strong>.</p><p>Red means your text escaped the quotes and became part of the SQL itself.</p></div></li>
+      <li data-step="3"><span class="n">3</span><div><p>Turn on <strong>Prepared statement</strong> and try again.</p><p>The question stays fixed. Your text is sent separately, so the trick finds nobody.</p></div></li>
+    </ol>
+    <div class="stage">
+      <div class="field">
+        <label for="try-in">Username</label>
+        <input class="input" id="try-in" value="ali" autocomplete="off" spellcheck="false">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
+        <button class="btn btn--red btn--small" type="button" data-trick>Try the trick</button>
+        <button class="btn btn--green btn--small" type="button" data-prep aria-pressed="false">Prepared statement: off</button>
+      </div>
+      <div class="code-label">What the server asks the database</div>
+      <div class="query-view" data-q style="margin-top:.4rem"></div>
       <div class="query-legend">
-        <span class="k-data">your text, read as a value</span>
-        <span class="k-code">your text, read as SQL code</span>
-        <span class="k-cmt">ignored (comment)</span>
+        <span class="k-data">your text as a name</span>
+        <span class="k-code">your text as SQL code</span>
+        <span class="k-cmt">ignored</span>
       </div>
-      <div class="field" style="margin-top:1rem">
-        <label for="pic-in">Type into the blank</label>
-        <input class="input" id="pic-in" value="ali" autocomplete="off" spellcheck="false">
-      </div>
-      <div class="fig-controls">
-        <button class="btn btn--small" type="button" data-v="ali">Honest: ali</button>
-        <button class="btn btn--small btn--red" type="button" data-v="ali%' AND 1=2 #">Tricky: ali%' AND 1=2 #</button>
-      </div>
-      <figcaption data-pic-cap></figcaption>
-    </figure>
+      <div class="bound" data-bound></div>
+      <div data-say aria-live="polite"></div>
+    </div>
   </div>`,
   mount(el) {
-    const input = $('#pic-in', el);
-    const view = $('[data-pic-query]', el);
-    const cap = $('[data-pic-cap]', el);
-    const pre = "SELECT id, username, display_name FROM logins WHERE username LIKE '%";
-    const post = "%'";
-    const paint = () => {
+    const input = $('#try-in', el);
+    const prep = $('[data-prep]', el);
+    const steps = $$('[data-step]', el);
+    const done = new Set();
+    let prepared = false;
+    const mark = () => {
+      const now = [1, 2, 3].find((n) => !done.has(n));
+      steps.forEach((li) => {
+        const n = Number(li.dataset.step);
+        li.classList.toggle('is-done', done.has(n));
+        li.classList.toggle('is-now', n === now);
+        $('.n', li).textContent = done.has(n) ? '✓' : n;
+      });
+    };
+    const paint = async () => {
       const v = input.value;
-      const sql = pre + v + post;
-      const r = renderQuery(sql, [[pre.length, pre.length + v.length]]);
-      view.innerHTML = r.html;
-      cap.textContent = r.userBecameCode
-        ? 'Your quote closed the value early. Everything after it is SQL the database will run, and the developer’s closing quote was commented out.'
-        : 'Your text sits between the quotes, so the database treats it as plain data to search for.';
-      cap.style.color = r.userBecameCode ? 'var(--red-text)' : '';
+      let res, say;
+      if (!prepared) {
+        const pre = "SELECT username FROM logins\nWHERE username = '";
+        const sql = pre + v + "'";
+        const r = renderQuery(sql, [[pre.length, pre.length + v.length]]);
+        $('[data-q]', el).innerHTML = r.html;
+        $('[data-bound]', el).textContent = '';
+        res = await run(sql);
+        if (r.userBecameCode) done.add(2);
+        const names = res.error ? null : res.rows.map((x) => x[0]);
+        say = res.error
+          ? { k: 'err', t: 'The database got confused.', d: 'Your quotes don’t match up, so the SQL is broken. Attackers use errors like this as a first clue.' }
+          : r.userBecameCode
+            ? { k: 'bad', t: names.length > 1 ? `The database returned all ${names.length} users!` : names.length ? `Matched ${names[0]} with a trick.` : 'Your text changed the question.', d: 'Part of what you typed was read as SQL code, so it rewrote the question.' }
+            : { k: 'ok', t: names.length ? `Found: ${names.join(', ')}` : 'No user with that name.', d: 'Your text stayed a plain name. Nothing unusual happened.' };
+      } else {
+        $('[data-q]', el).innerHTML = 'SELECT username FROM logins\nWHERE username = <span class="ph">?</span>';
+        $('[data-bound]', el).textContent = `sent separately: ${JSON.stringify(v)}`;
+        res = await runPrepared('SELECT username FROM logins WHERE username = ?', [v]);
+        const names = res.rows.map((x) => x[0]);
+        if (/['#]|or\s/i.test(v)) done.add(3);
+        say = { k: 'fix', t: names.length ? `Found: ${names.join(', ')}` : 'No user with that exact name.', d: 'With a prepared statement your text can only ever be a value. Quotes and # are just characters.' };
+      }
+      if (v.trim() && v !== 'ali') done.add(1);
+      $('[data-say]', el).innerHTML = `<div class="verdict verdict--${say.k}">${esc(say.t)}<small>${say.d}</small></div>`;
+      mark();
     };
     input.addEventListener('input', paint);
-    $$('[data-v]', el).forEach((b) => b.addEventListener('click', () => { input.value = b.dataset.v; paint(); }));
-    paint();
+    $('[data-trick]', el).addEventListener('click', () => { input.value = "ali' OR 1=1 #"; paint(); });
+    prep.addEventListener('click', () => {
+      prepared = !prepared;
+      prep.setAttribute('aria-pressed', prepared);
+      prep.textContent = `Prepared statement: ${prepared ? 'on' : 'off'}`;
+      paint();
+    });
+    getDB().then(paint);
+    mark();
   },
 };
 
@@ -178,7 +206,7 @@ function renderRows(res) {
 
 function judgeFind(v, r, res) {
   if (res.error && /order\s+by/i.test(v)) {
-    return { kind: 'bad', t: 'Out-of-range error: the query has exactly that many columns minus one.', d: 'ORDER BY 3 worked and ORDER BY 4 fails, so this fixed query returns exactly 3 output columns. A UNION SELECT must also return 3.' };
+    return { kind: 'bad', t: 'ORDER BY 4 failed, so the query has exactly 3 columns.', d: 'ORDER BY 3 worked and ORDER BY 4 fails, so this fixed query returns exactly 3 output columns. A UNION SELECT must also return 3.' };
   }
   if (res.error && /union/i.test(v)) {
     return { kind: 'bad', t: 'UNION failed: the column counts differ.', d: 'Both SELECTs must return the same number of columns. Count them with ORDER BY first.' };
@@ -545,9 +573,9 @@ const deep = {
 
 export async function render(body, topic) {
   buildSheet(body, topic, {
-    lead: 'SQL injection starts when attacker-controlled text is glued into SQL structure. The fix is to keep the query’s grammar fixed and send user input only as values.',
-    picture,
-    steps: [observe, explain, repair, verify],
+    journey,
+    tryIt,
+    exam: [observe, explain, repair, verify],
     deep,
     memory: 'Observe the query. Explain the grammar change. Repair the boundary. Verify the same path.',
   });

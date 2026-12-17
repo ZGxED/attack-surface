@@ -1,0 +1,42 @@
+# Progress
+
+Last updated: 2026-12-17
+
+## Now
+**All 12 lecture sheets built and checked locally.** Not published yet: the live site still shows v1. Waiting for the user's go-ahead to publish v2.
+
+## Phases
+- [x] Phase 0: first version (blueprint map + full SQLi sheet), published
+- [x] Phase 1: base v2 built locally (zone map, crypto corner, simple-first sheet, characters). Waiting for approval to publish.
+- [x] Phase 2: SQLi, XSS, Access control, Authentication
+- [x] Phase 3: Misconfiguration, SSRF, Password storage and HTTPS
+- [x] Phase 4: Recon, SQLMap, Foundations
+- [x] Phase 5: Crypto corner: Modes of operation, LUKS
+- [ ] Phase 6: polish and final checks
+
+## Sheets
+| Sheet | Lecture | Follow the request | Guided lab | For the exam | Deep dive | Published |
+|---|---|---|---|---|---|---|
+| Foundations | 1 | done (one request, the six terms, controls) | done (CIA impact + same bug, different risk) | done | done | no |
+| Recon | 2 | done (search, crawl, fuzz, verify) | done (pretend ffuf, soft-404 filter) | done | done | no |
+| XSS | 3 | done (stored XSS: normal/attack/fix) | done (pretend browser, encode toggle) | done (classify, trace + 4-context lab, fix, layers) | done | no |
+| SQL injection | 4 | done (normal/attack/fix) | done (3 guided steps) | done (moved into fold) | done | v1 only |
+| SQLMap | 5 | done (baseline, BEU detection, fresh retest) | done (command builder, stale session, expired login) | done | done | no |
+| Access control | 6 | done (IDOR: normal/attack/fix) | done (mini Repeater: id + Admin cookie) | done | done | no |
+| Authentication | 7 | done (reset broken logic) | done (2FA skip + server guard) | done | done | no |
+| Misconfiguration | 8 | done (error message + backup file) | done (server config toggles) | done | done | no |
+| Passwords and HTTPS | 9 | done (HTTP login + stolen DB) | done (offline guessing, 4 storage methods) | done | done | no |
+| SSRF | 10 | done (internal report + redirect) | done (3 reader versions + server logs) | done | done | no |
+| Modes of operation | 11 | done (CTR bit flip + Encrypt-then-MAC) | done (real AES picture: ECB/CBC/CTR) + bit flipper | done | done | no |
+| Disk encryption (LUKS) | 12 | done (unlock, stolen laptop, Argon2id) | done (real PBKDF2 key slots: add/change/kill) | done | done | no |
+
+## Changelog
+- **2026-12-16:** v1 published: blueprint map, SQLi sheet with a real in-browser database, labs checked against the lecture.
+- **2026-12-16:** Feedback: too hard for low-level students. Agreed on v2: colourful zones, simple-first sheets, crypto corner, characters. Planning docs added.
+- **2026-12-17:** Base v2 built locally: colourful dark theme, Fredoka + Atkinson Hyperlegible fonts, 4 zones with characters, "Follow one request", crypto corner with an ECB/CBC pixel teaser, new sheet layout. SQLi re-tested: every lab result still matches the lecture.
+- **2026-12-17:** "Follow one request" rebuilt: it used to auto-play too fast with nothing moving. Now you step through it with Back / Next (or the arrow keys). An envelope travels across the map: cyan for the request, green for the response, red for the attacker. Each step shows what actually travels (cookie, SQL, HTML), the check made there, and "if this check is missing" with a link to the topic, whose chip lights up on the map. The last step is the attacker's turn. On phones the explanation appears right under the active zone.
+- **2026-12-17:** Every sheet now has a "Follow the request" diagram, right after the comic (`js/lib/journey.js`). It draws the parts involved (for SQLi: browser, web app, database), and an envelope travels hop by hop. At each hop a popup shows exactly what is inside (form fields, HTTP request, the SQL with the user's input marked, matching rows, the response). Three tabs: Normal, The attack, With the fix. Built for SQLi (`js/topics/sqli-journey.js`); every new topic gets one.
+- **2026-12-17:** The comic now has three stories, with **Normal** first (Ali logs in correctly), then The attack, then With the fix. Every topic opens with the normal flow.
+- **2026-12-17:** The comic ("In 30 seconds") and "Follow the request" were telling the same story twice, so they are merged into one section. The diagram now carries the comic's speech bubbles (characters talk in plain words at each hop) above the real data, the attacker stands in the browser box for the attack and fix tabs, and "How to stop it" sits underneath. `comic.js` and its styles were removed.
+- **2026-12-17:** Built XSS, Access control, Authentication, Misconfiguration, SSRF, Passwords and HTTPS. Each has the request diagram (normal/attack/fix), a guided lab, the 4-step exam fold from the slides and a deep dive. All clicked through automatically, with no errors.
+- **2026-12-17:** Remaining sheets built in the same format: Foundations (L1), Recon (L2), SQLMap (L5), Modes of operation (L11, real AES in the browser: the ECB picture leak and a CTR bit flipper), LUKS (L12, real PBKDF2 + AES key slots). All 12 topics are open. Each was clicked through automatically, and every sheet was checked at 360px wide (one XSS overflow fixed). The "For the exam" stepper now fits 5–6 tabs.

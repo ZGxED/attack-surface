@@ -1,22 +1,29 @@
-// Shared layout for every detail sheet:
-//   head → beginner picture → Observe/Explain/Repair/Verify → deep dive → memory line
-import { TOPICS } from '../topics/index.js';
+// Shared layout for every topic sheet (simple first, deep on demand):
+//   hero → Follow the request (journey: normal, attack, fix) → Try it (guided lab) → For the exam (folded) → Deep dive (folded) → memory line
+import { TOPICS, ZONES } from '../topics/index.js';
+import { character } from './characters.js';
+import { journeyHTML, mountJourney } from './journey.js';
 import { $, $$, esc, getDone, setDone } from './util.js';
 
-export function renderSheetShell(main, topic, locator) {
+const ZONE_CHAR = { start: 'student', attacker: 'attacker', client: 'student', server: 'server', internal: 'database', crypto: 'service' };
+
+export function renderSheetShell(main, topic) {
+  const z = ZONES[topic.zone];
   main.innerHTML = `
-  <article class="sheet">
+  <article class="sheet z-${topic.zone}">
     <nav class="sheet-nav" aria-label="Sheet navigation">
-      <a href="#/">Back to the drawing</a>
-      <span class="crumb">Detail ${topic.letter} of ${TOPICS.length}</span>
-      <span class="spacer"></span>
-      ${locator}
+      <a href="#/">Back to the map</a>
+      <span class="zone-pill">${z.name}</span>
     </nav>
-    <header class="sheet-head">
-      <div class="big-bubble" aria-hidden="true">${topic.letter}</div>
+    <header class="sheet-hero">
       <div>
         <h1>${esc(topic.title)}</h1>
-        <p class="meta" style="margin:0">Lecture ${topic.lecture}, drawn at: ${esc(topic.where)}</p>
+        <p class="meta">Lecture ${topic.lecture}, ${esc(z.name.toLowerCase())}: ${esc(z.tag)}</p>
+        <p class="lead">${esc(topic.blurb)}</p>
+      </div>
+      <div class="chars" aria-hidden="true">
+        ${topic.zone !== 'attacker' ? character('attacker', 'sly', { size: 92 }) : ''}
+        ${character(ZONE_CHAR[topic.zone], 'worried', { size: 92 })}
       </div>
     </header>
     <div class="sheet-body"></div>
@@ -26,58 +33,71 @@ export function renderSheetShell(main, topic, locator) {
 
 /**
  * spec = {
- *   lead: html,
- *   picture: { title, html, mount?(el) },
- *   steps: [{ key, title, sub, html, mount?(el) }]  // Observe, Explain, Repair, Verify
- *   deep: { html, mount?(el) },
+ *   journey: see journey.js: the request drawn hop by hop, normal / attack / fixed, with speech bubbles
+ *   tryIt:  { intro?, html, mount?(el) },
+ *   exam:   [{ key, title, sub, html, mount?(el) }],   // Observe, Explain, Repair, Verify
+ *   deep:   { html, mount?(el) },
  *   memory: string,
  * }
  */
 export function buildSheet(body, topic, spec) {
-  const steps = spec.steps;
+  const steps = spec.exam;
   body.innerHTML = `
-    <p class="sheet-lead">${spec.lead}</p>
-
-    <section class="part" aria-labelledby="pic-h">
-      <div class="part-head"><h2 id="pic-h">${spec.picture.title || 'The picture'}</h2><span class="aside">Start here if this topic is new to you</span></div>
-      <div class="pic-body">${spec.picture.html}</div>
+    <section class="block" aria-labelledby="b-journey">
+      <div class="block-head"><h2 id="b-journey">Follow the request</h2><span class="level level--easy">everyone</span><span class="aside">${spec.journey.aside || 'The normal way first, then the attack, then the fix'}</span></div>
+      <div class="journey-wrap">${journeyHTML(spec.journey)}</div>
     </section>
 
-    <section class="part" aria-labelledby="steps-h">
-      <div class="part-head"><h2 id="steps-h">The lecture, step by step</h2><span class="aside">Try the attack, understand it, fix it, prove the fix</span></div>
-      <div class="stepper" role="tablist" aria-label="Lecture steps">
+    <section class="block" aria-labelledby="b-try">
+      <div class="block-head"><h2 id="b-try">Try it yourself</h2><span class="level level--easy">everyone</span><span class="aside">${spec.tryIt.intro || 'Follow the steps, nothing can break'}</span></div>
+      <div class="try-body">${spec.tryIt.html}</div>
+    </section>
+
+    <details class="fold block" data-fold="exam">
+      <summary><h2>For the exam</h2><span class="level level--exam">lecture ${topic.lecture}</span><span class="aside">${steps.map((x) => x.title).join(' → ')}, in the order of the slides</span><span class="chev" aria-hidden="true">+</span></summary>
+      <div class="fold-body">
+        <div class="stepper" role="tablist" aria-label="Lecture steps">
+          ${steps.map((s, i) => `
+            <button role="tab" type="button" id="tab-${s.key}" aria-controls="panel-${s.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">
+              <span class="n">${i + 1}</span><span>${s.title}<small>${s.sub}</small></span>
+            </button>`).join('')}
+        </div>
         ${steps.map((s, i) => `
-          <button role="tab" id="tab-${s.key}" aria-controls="panel-${s.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">
-            <span class="n">${i + 1}</span><span>${s.title}<small>${s.sub}</small></span>
-          </button>`).join('')}
+          <div class="step-panel" role="tabpanel" id="panel-${s.key}" aria-labelledby="tab-${s.key}" ${i ? 'hidden' : ''}>
+            ${s.html}
+            ${i < steps.length - 1 ? `<div class="step-next"><button class="btn" type="button" data-goto="${i + 1}">Next: ${steps[i + 1].title}</button></div>` : ''}
+          </div>`).join('')}
       </div>
-      ${steps.map((s, i) => `
-        <div class="step-panel" role="tabpanel" id="panel-${s.key}" aria-labelledby="tab-${s.key}" ${i ? 'hidden' : ''}>
-          ${s.html}
-          ${i < steps.length - 1 ? `<div class="step-next"><button class="btn" type="button" data-goto="${i + 1}">Next: ${steps[i + 1].title}</button></div>` : ''}
-        </div>`).join('')}
-    </section>
+    </details>
 
-    <details class="deep">
-      <summary><h2>Deep dive</h2><span class="aside">Exam traps, edge cases and common reasoning mistakes</span><span class="chev" aria-hidden="true">+</span></summary>
-      <div class="deep-body">${spec.deep.html}</div>
+    <details class="fold" data-fold="deep">
+      <summary><h2>Deep dive</h2><span class="level level--deep">advanced</span><span class="aside">Exam traps, edge cases and common mistakes</span><span class="chev" aria-hidden="true">+</span></summary>
+      <div class="fold-body deep-body">${spec.deep.html}</div>
     </details>
 
     <div class="memory" role="note" aria-label="Memory line">
-      <span class="m-tag">Memory line</span>
-      <p class="m-line" style="margin:0;max-width:none">${spec.memory}</p>
+      <span class="m-tag">Remember</span>
+      <p class="m-line">${spec.memory}</p>
     </div>
 
     <div class="sheet-foot">
-      <button class="btn btn--amber done-toggle" type="button" aria-pressed="false">Mark this sheet as studied</button>
+      <button class="btn done-toggle" type="button" aria-pressed="false">Mark as studied</button>
       <span class="spacer"></span>
       ${nextLink(topic)}
     </div>`;
 
-  // picture / steps / deep may need live behaviour
-  spec.picture.mount?.($('.pic-body', body));
-  steps.forEach((s) => s.mount?.($(`#panel-${s.key}`, body)));
-  spec.deep.mount?.($('.deep-body', body));
+  mountJourney($('.journey-wrap', body), spec.journey);
+  spec.tryIt.mount?.($('.try-body', body));
+
+  // Labs inside folded sections start only when first opened.
+  const exam = $('[data-fold="exam"]', body);
+  let examReady = false;
+  exam.addEventListener('toggle', () => {
+    if (exam.open && !examReady) { examReady = true; steps.forEach((s) => s.mount?.($(`#panel-${s.key}`, body))); }
+  });
+  const deep = $('[data-fold="deep"]', body);
+  let deepReady = false;
+  deep.addEventListener('toggle', () => { if (deep.open && !deepReady) { deepReady = true; spec.deep.mount?.($('.deep-body', body)); } });
 
   wireStepper(body);
   wireDone(body, topic);
@@ -86,7 +106,7 @@ export function buildSheet(body, topic, spec) {
 function nextLink(topic) {
   const i = TOPICS.indexOf(topic);
   const next = TOPICS.slice(i + 1).find((t) => t.ready) || TOPICS.find((t) => t.ready && t !== topic);
-  return next ? `<a class="btn" href="#/sheet/${next.id}">Next sheet: ${next.letter}. ${esc(next.title)}</a>` : '';
+  return next ? `<a class="btn" href="#/sheet/${next.id}">Next topic: ${esc(next.short)}</a>` : '<a class="btn" href="#/">Back to the map</a>';
 }
 
 function wireStepper(body) {
@@ -117,13 +137,13 @@ function wireDone(body, topic) {
   const paint = () => {
     const on = getDone().has(topic.id);
     btn.setAttribute('aria-pressed', on);
-    btn.textContent = on ? 'Studied' : 'Mark this sheet as studied';
+    btn.textContent = on ? '✓ Studied' : 'Mark as studied';
   };
   btn.addEventListener('click', () => { setDone(topic.id, !getDone().has(topic.id)); paint(); });
   paint();
 }
 
-// ---- small content helpers used by topic modules ----
+// ---- content helpers used by topic modules ----
 export const note = (title, html, kind = '') =>
   `<div class="note ${kind ? `note--${kind}` : ''}"><span class="note-t">${title}</span>${html}</div>`;
 
