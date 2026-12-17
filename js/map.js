@@ -111,6 +111,15 @@ export function renderHome(main) {
       </div>
       <span class="btn btn--primary go">See the connections</span>
     </a>
+
+    <a class="start z-quiz" href="#/quiz">
+      <svg class="char" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#262B4D" stroke="#4ADE80" stroke-width="3"/><path d="M24 26 a8 8 0 1 1 11 7 c-2 1.5-3 3-3 6" fill="none" stroke="#4ADE80" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="46" r="2.6" fill="#4ADE80"/></svg>
+      <div>
+        <h2>Practice questions</h2>
+        <p>Exam-style scenarios with one best answer, the model reason, and why each other option is wrong.</p>
+      </div>
+      <span class="btn btn--primary go">Practise now</span>
+    </a>
     </div>
 
     <section class="map" aria-label="Map of a web system">

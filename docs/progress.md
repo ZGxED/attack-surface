@@ -3,7 +3,7 @@
 Last updated: 2026-12-17
 
 ## Now
-**v2 is live** (all 12 sheets). XSS has Stored / Reflected / DOM diagrams; SQLi has Login bypass / UNION / Boolean scenarios. Content checked against the professor's notes. The MCQ question bank is on hold. From the roadmap: Connections page + per-sheet block, an Inspector (request / response / server log tabs) on the L6–L8 diagrams, and a self-rating (“How sure are you?”) feeding the map and the review page. Not done: exam simulation (blocked), full attack labs, spaced repetition.
+**v2 is live** (all 12 sheets). XSS has Stored / Reflected / DOM diagrams; SQLi has Login bypass / UNION / Boolean scenarios. Content checked against the professor's notes. A practice question bank is live for all lectures except L4 (38 questions). From the roadmap: Connections page + per-sheet block, an Inspector (request / response / server log tabs) on the L6–L8 diagrams, and a self-rating (“How sure are you?”) feeding the map and the review page. Not done: exam simulation (blocked), full attack labs, spaced repetition.
 
 ## Phases
 - [x] Phase 0: first version (blueprint map + full SQLi sheet), published
@@ -31,6 +31,8 @@ Last updated: 2026-12-17
 | Disk encryption (LUKS) | 12 | done (unlock, stolen laptop, Argon2id) | done (real PBKDF2 key slots: add/change/kill) | done | done | no |
 
 ## Changelog
+
+- **2026-12-17, question bank.** `#/quiz`: 38 exam-style questions (scenario, one best answer A–D, one-line model justification, and why each other option is wrong), for every lecture except L4. Lecture filter + per-question reveal + a correct/answered tally; deep link `#/quiz/<lec>`. Each sheet links to its own lecture's questions. L5 and L10 wrote without a safety block this time; L4 stays out by design.
 
 - **2026-12-17, roadmap (light).** `#/connections`: 12 cross-lecture ideas as a grid (ideas × lectures) with details, also folded on every sheet. Journey steps accept `inspect: [{tab, code}]`; used on access, auth and misconfig. Self-rating per sheet (`attack-surface:confidence`), shown on map chips and as "Revise these first" on the review page.
 

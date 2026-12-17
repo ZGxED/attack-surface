@@ -5,6 +5,7 @@ import { character } from './characters.js';
 import { journeyHTML, mountJourney } from './journey.js';
 import { $, $$, esc, getDone, setDone, getConf, setConf, CONF_LEVELS } from './util.js';
 import { connectionsHTML } from '../connections.js';
+import { hasQuiz, quizCount } from '../questions.js';
 
 const ZONE_CHAR = { start: 'student', attacker: 'attacker', client: 'student', server: 'server', internal: 'database', crypto: 'service' };
 
@@ -73,6 +74,7 @@ export function buildSheet(body, topic, spec) {
             ${s.html}
             ${i < steps.length - 1 ? `<div class="step-next"><button class="btn" type="button" data-goto="${i + 1}">Next: ${steps[i + 1].title}</button></div>` : ''}
           </div>`).join('')}
+        ${hasQuiz(topic.lecture) ? `<p class="exam-practise"><a class="btn btn--primary" href="#/quiz/${topic.lecture}">Practise ${quizCount(topic.lecture)} question${quizCount(topic.lecture) === 1 ? '' : 's'} on this lecture →</a></p>` : ''}
       </div>
     </details>
 
