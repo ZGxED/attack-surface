@@ -293,9 +293,7 @@ const verify = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Traps worth remembering</h3>
-    ${mistakes([
+  mistakes: [
       ['“The form has a token, so it’s validated”', 'Only the server’s behaviour with a missing/invalid token shows that.'],
       ['“The username field is hidden”', 'Hidden inputs are editable. The account must come from the validated token.'],
       ['“Read unused, then write”', 'Two concurrent requests can both pass. Make it atomic.'],
@@ -303,15 +301,14 @@ const deep = {
       ['“Same error wording fixes enumeration”', 'Timing and response structure can still leak.'],
       ['“Lock the account after 3 tries”', 'Now the attacker can lock the real user out.'],
       ['“We got a 401, so it’s fixed”', 'Also show legitimate login and recovery still work, and check real state.'],
-    ])}
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Exit questions</h3>
-    <ul>
-      <li>A reset form contains a long random token. Which observation shows the final write validates it? (RQ7-03)</li>
-      <li>Two requests read “unused” before either writes. What must change in the repair? (RQ7-06)</li>
-      <li>The victim’s password is known, but the MFA code is not. What must every protected route require? (RQ7-07)</li>
-      <li>A team reports only HTTP 401 after a patch. What legitimate-flow and state evidence is missing? (RQ7-12)</li>
-    </ul>
-    <p>Mapping: OWASP <strong>A07:2025</strong> Authentication Failures (historically A07:2021 Identification and Authentication Failures).</p>`,
+  ],
+  questions: [
+      { q: 'A reset form contains a long random token. Which observation shows the final write validates it?', a: 'Blank or remove the token (in the URL and the body) and send the final submission: the password must <b>not</b> change. Check the real state (the old password still works). A token-shaped value in the request proves nothing.', ref: 'RQ7-03', suggested: true },
+      { q: 'Two requests read “unused” before either writes. What must change in the repair?', a: 'Make the decision atomic: lock and recheck inside a database transaction (or a correct conditional update), and commit the password, the token consumption and the auth_epoch increment together.', ref: 'RQ7-06', suggested: true },
+      { q: 'The victim’s password is known, but the MFA code is not. What must every protected route require?', a: 'A server-side guard: a valid user id <b>and</b> <code>auth_stage = mfa_verified</code>, checked on every protected route and API before any private output or state change.', ref: 'RQ7-07', suggested: true },
+      { q: 'A team reports only HTTP 401 after a patch. What legitimate-flow and state evidence is missing?', a: 'Proof that legitimate login and recovery still work (A logs in with the new password; the old one fails) and checks of the real password and session state. A 200, 302 or 401 alone is insufficient.', ref: 'RQ7-12', suggested: true },
+  ],
+  beyond: `<p>Mapping (stated in the slides): OWASP <strong>A07:2025</strong> Authentication Failures (historically A07:2021 Identification and Authentication Failures).</p>`,
 };
 
 export async function render(body, topic) {

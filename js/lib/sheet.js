@@ -71,8 +71,8 @@ export function buildSheet(body, topic, spec) {
     </details>
 
     <details class="fold" data-fold="deep">
-      <summary><h2>Deep dive</h2><span class="level level--deep">advanced</span><span class="aside">Exam traps, edge cases and common mistakes</span><span class="chev" aria-hidden="true">+</span></summary>
-      <div class="fold-body deep-body">${spec.deep.html}</div>
+      <summary><h2>Deep dive</h2><span class="level level--deep">advanced</span><span class="aside">Common mistakes, discussion questions, beyond the lecture</span><span class="chev" aria-hidden="true">+</span></summary>
+      <div class="fold-body deep-body">${deepHTML(spec.deep)}</div>
     </details>
 
     <div class="memory" role="note" aria-label="Memory line">
@@ -97,6 +97,14 @@ export function buildSheet(body, topic, spec) {
   });
   const deep = $('[data-fold="deep"]', body);
   let deepReady = false;
+  body.addEventListener('click', (e) => {
+    const b = e.target.closest('.qa-btn');
+    if (!b) return;
+    const open = b.getAttribute('aria-expanded') === 'true';
+    b.setAttribute('aria-expanded', String(!open));
+    b.nextElementSibling.hidden = open;
+    b.textContent = open ? 'Show answer' : 'Hide answer';
+  });
   deep.addEventListener('toggle', () => { if (deep.open && !deepReady) { deepReady = true; spec.deep.mount?.($('.deep-body', body)); } });
 
   wireStepper(body);
@@ -152,3 +160,26 @@ export const code = (src, kind = '', label = '') =>
 
 export const mistakes = (items) =>
   `<ul class="mistakes">${items.map(([t, d]) => `<li><strong>${t}</strong><span>${d}</span></li>`).join('')}</ul>`;
+
+// Tap-to-reveal questions: [{ q, a, ref?, suggested? }]. No scores, no timer: active recall only.
+export const qa = (items) => `<ol class="qa-list">${items.map((x) => `
+  <li class="qa">
+    <p class="qa-q">${x.q}${x.ref ? ` <span class="qa-ref">${x.ref}</span>` : ''}</p>
+    <button class="btn btn--small qa-btn" type="button" aria-expanded="false">Show answer</button>
+    <div class="qa-a" hidden>${x.suggested ? '<small>Suggested answer, from the slides</small>' : ''}${x.a}</div>
+  </li>`).join('')}</ol>`;
+
+// Deep dive, the same three parts on every sheet.
+// deep = { mistakes: [[t, d]], after?, questions?: [...qa], noQuestions?, beyond?, mount? }
+function deepHTML(d) {
+  if (d.html) return d.html;
+  return `
+    <h3 class="deep-h">Common Mistakes</h3>
+    <p class="deep-note">Reasoning errors and easily confused ideas that students make. These are not errors in the slides.</p>
+    ${mistakes(d.mistakes)}${d.after || ''}
+    <h3 class="deep-h">Discussion Questions</h3>
+    ${d.questions?.length
+      ? `<p class="deep-note">From the lecture. Say your answer first, then reveal it.</p>${qa(d.questions)}`
+      : `<p class="deep-note">${d.noQuestions || 'This lecture ends without discussion questions.'}</p>`}
+    ${d.beyond ? `<h3 class="deep-h">Beyond the Lecture</h3><p class="deep-note">Extra detail and context. Where something comes from the slides, the slide is named.</p>${d.beyond}` : ''}`;
+}

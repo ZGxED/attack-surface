@@ -359,18 +359,17 @@ const compare = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Easy to mix up</h3>
-    ${mistakes([
+  mistakes: [
       ['“A new key fixes ECB”', 'No: identical blocks still match each other under any key. The structure leaks either way.'],
       ['“The IV must be secret”', 'It must be unpredictable and unique; it is often sent in plain form.'],
       ['“CTR is encrypted, so it can’t be changed”', 'Encryption gives confidentiality, not integrity. CTR is malleable: add a MAC.'],
       ['MAC with the same key, or MAC the plaintext', 'The lecture’s recipe is Encrypt-then-MAC over C with a separate key K2.'],
       ['“XTS protects against tampering”', 'It has no authentication; tampering gives undetected garbage.'],
       ['CBC parallel?', 'Decryption yes, encryption no (each block needs the previous ciphertext).'],
-    ])}
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Why a block cipher beats a stream cipher on disk</h3>
-    <p>Flip a bit of XTS ciphertext and the whole 128-bit block decrypts to unpredictable garbage. Flip a bit of a stream cipher (CTR) and exactly that plaintext bit flips: a precise, chosen change.</p>`,
+  ],
+  questions: [
+      { q: 'XTS-AES does not detect tampering. Why is a block cipher still better than a stream cipher on disk?', a: 'Flip a bit of XTS ciphertext and the whole 128-bit block decrypts to unpredictable garbage. Flip a bit of a stream cipher (CTR) and exactly that plaintext bit flips: a precise, chosen change.', ref: 'slide 47', suggested: true },
+  ],
 };
 
 export async function render(body, topic) {

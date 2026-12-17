@@ -3,7 +3,7 @@
 Last updated: 2026-12-17
 
 ## Now
-**All 12 lecture sheets built and checked locally.** Not published yet: the live site still shows v1. Waiting for the user's go-ahead to publish v2.
+**v2 is live** (all 12 sheets). Next: XSS flow types (stored/reflected/DOM), SQLi scenarios (login bypass/UNION/blind). The MCQ question bank is on hold.
 
 ## Phases
 - [x] Phase 0: first version (blueprint map + full SQLi sheet), published
@@ -40,3 +40,6 @@ Last updated: 2026-12-17
 - **2026-12-17:** The comic ("In 30 seconds") and "Follow the request" were telling the same story twice, so they are merged into one section. The diagram now carries the comic's speech bubbles (characters talk in plain words at each hop) above the real data, the attacker stands in the browser box for the attack and fix tabs, and "How to stop it" sits underneath. `comic.js` and its styles were removed.
 - **2026-12-17:** Built XSS, Access control, Authentication, Misconfiguration, SSRF, Passwords and HTTPS. Each has the request diagram (normal/attack/fix), a guided lab, the 4-step exam fold from the slides and a deep dive. All clicked through automatically, with no errors.
 - **2026-12-17:** Remaining sheets built in the same format: Foundations (L1), Recon (L2), SQLMap (L5), Modes of operation (L11, real AES in the browser: the ECB picture leak and a CTR bit flipper), LUKS (L12, real PBKDF2 + AES key slots). All 12 topics are open. Each was clicked through automatically, and every sheet was checked at 360px wide (one XSS overflow fixed). The "For the exam" stepper now fits 5–6 tabs.
+- **2026-12-17:** v2 published to GitHub Pages (commit 59cae06).
+- **2026-12-17:** Added a "Night before the exam" review (`#/review`, `js/review.js`): all 12 lectures in one place, OWASP mappings (only the ones the slides state), SQLMap letters, modes table, LUKS1 vs LUKS2, easily confused pairs. It prints to about 4 A4 pages. Linked from the home page.
+- **2026-12-17:** Every Deep dive now has the same three parts: Common Mistakes (marked as student mistakes, not slide errors), Discussion Questions (tap to reveal, no scores; answers not given in the slides are labelled "Suggested answer, from the slides"), and Beyond the Lecture (mappings and extra detail, with slide numbers).

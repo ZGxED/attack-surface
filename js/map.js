@@ -82,6 +82,7 @@ export function renderHome(main) {
       </div>
     </header>
 
+    <div class="starts">
     <a class="start z-start" href="#/sheet/${start.id}">
       ${character('student', 'happy', { size: 64, label: 'student' })}
       <div>
@@ -90,6 +91,16 @@ export function renderHome(main) {
       </div>
       <span class="btn btn--primary go">Start with the basics</span>
     </a>
+
+    <a class="start z-review" href="#/review">
+      <svg class="char" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="12" y="6" width="40" height="52" rx="6" fill="#262B4D" stroke="#FBBF24" stroke-width="3"/><rect x="20" y="16" width="24" height="4" rx="2" fill="#FBBF24"/><rect x="20" y="26" width="24" height="3" rx="1.5" fill="#A8AED6"/><rect x="20" y="33" width="20" height="3" rx="1.5" fill="#A8AED6"/><rect x="20" y="40" width="24" height="3" rx="1.5" fill="#A8AED6"/><rect x="20" y="47" width="14" height="3" rx="1.5" fill="#A8AED6"/></svg>
+      <div>
+        <h2>Night before the exam</h2>
+        <p>All 12 lectures in one printable review: key facts, tables and easily confused pairs.</p>
+      </div>
+      <span class="btn btn--primary go">Open the review</span>
+    </a>
+    </div>
 
     <section class="map" aria-label="Map of a web system">
       <div class="zones">

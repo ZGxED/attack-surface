@@ -337,9 +337,7 @@ const verifyStep = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Common SQLMap reasoning mistakes</h3>
-    ${mistakes([
+  mistakes: [
       ['Treating --level or --risk as confidence scores', 'They change what is tested, not how sure the result is.'],
       ['Calling one thread a requests-per-second limit', '<code>--threads</code> is concurrency; <code>--delay</code> spaces requests.'],
       ['Reusing cached detection after a code change', 'Use <code>--flush-session</code> for a fresh retest.'],
@@ -347,13 +345,12 @@ const deep = {
       ['Dropping the explicit profile from a later enumeration command', 'Keep <code>--level/--risk/--threads/--technique</code> when adding actions.'],
       ['Treating a login redirect or a negative scan as proof of a secure query', 'It may be inconclusive: check the handler was reached.'],
       ['Reporting metadata or rows without explaining the construction flaw', 'Connect every conclusion to the request, query and observed effect.'],
-    ])}
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Discussion</h3>
-    <ul>
-      <li>What additional confidence can SQLMap provide after a manual finding?</li>
-      <li>Which observation would make a negative retest inconclusive?</li>
-      <li>How would you distinguish application state from tool state?</li>
-    </ul>`,
+  ],
+  questions: [
+      { q: 'What additional confidence can SQLMap provide after a manual finding?', a: 'Repeatable generated tests on the same request and parameter, a reported technique and DBMS fingerprint, and after the fix a fresh negative with an explicit profile. It repeats the comparison; you still explain the query and the root cause.', suggested: true },
+      { q: 'Which observation would make a negative retest inconclusive?', a: 'An expired login or a redirect to the login page, an error page, a resumed (stale) result without <code>--flush-session</code>, or a changed dataset: the repaired handler may never have been tested.', ref: 'slide 24', suggested: true },
+      { q: 'How would you distinguish application state from tool state?', a: 'Application state is the login session, cookies and tokens that decide access; tool state is SQLMap’s saved target information that it can resume. Refreshing one does not refresh the other.', ref: 'slide 18', suggested: true },
+  ],
 };
 
 export async function render(body, topic) {

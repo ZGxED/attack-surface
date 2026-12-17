@@ -371,21 +371,25 @@ const verify = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Review cases with answers</h3>
-    ${mistakes([
-      ['RQ10-03: The internal marker appears. Which log line proves the server fetched it?', 'The <b>resource</b> log line for <code>/internal/report</code> (with the matching handler and transport lines).'],
-      ['RQ10-07: The allowed document redirects to the internal report. Which check matters?', 'The <b>response</b> check: don’t follow redirects; accept status 200 only.'],
-      ['RQ10-09: Every request was rejected, so no credentials reached the resource. Was forwarding tested?', 'No. Forwarding must be tested with a <b>valid</b> request carrying synthetic credentials.'],
-      ['RQ10-11: The reference passes but your endpoint fails. Is the repair done?', 'No. Run the checks on your own <code>/exercise</code> route.'],
-    ])}
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Exit questions</h3>
-    <ul>
-      <li>Which program sent the request that returned the internal report? (The document reader app, not your browser.)</li>
-      <li>What proves that a rejected request reached the repaired route? (Its handler log line.)</li>
-      <li>Which legitimate operation still works after the repair? (Fetching handbook and hours.)</li>
-    </ul>
-    <p>Mapping: <strong>CWE-918</strong>. OWASP lists SSRF under <strong>A01:2025</strong> Broken Access Control; in 2021 it was <strong>A10:2021</strong> (A10:2025 is a different category).</p>`,
+  mistakes: [
+      ['“localhost means my computer”', 'First ask who sends the request: for the app, localhost is its own container.'],
+      ['“Internal callers can be trusted”', 'Being internal is not a permission.'],
+      ['“Contains / starts-with checks are enough”', '<code>http://resource.attacker.example/</code> also starts with <code>http://resource</code>.'],
+      ['“The URL was allowed, so the fetch is safe”', 'An allowed URL can answer with a redirect: check the response too.'],
+      ['“Block every private IP”', 'That also blocks the legitimate internal resource.'],
+      ['“Egress filtering fixes SSRF”', 'It adds a layer; it does not repair the reader.'],
+      ['“No resource log line proves the request was rejected”', 'It could also mean a failed connection.'],
+  ],
+  questions: [
+      { q: 'The internal marker appears. Which log line proves the server fetched it?', a: 'The <b>resource</b> log line for <code>/internal/report</code> (with the matching handler and transport lines).', ref: 'RQ10-03' },
+      { q: 'The allowed document redirects to the internal report. Which check matters?', a: 'The <b>response</b> check: don’t follow redirects; accept status 200 only.', ref: 'RQ10-07' },
+      { q: 'Every request was rejected, so no credentials reached the resource. Was forwarding tested?', a: 'No. Forwarding must be tested with a <b>valid</b> request carrying synthetic credentials.', ref: 'RQ10-09' },
+      { q: 'The reference passes but your endpoint fails. Is the repair done?', a: 'No. Run the checks on your own <code>/exercise</code> route.', ref: 'RQ10-11' },
+      { q: 'Which program sent the request that returned the internal report?', a: 'The document reader application, not your browser.' },
+      { q: 'What proves that a rejected request reached the repaired route?', a: 'Its handler log line (with no transport or resource line).' },
+      { q: 'Which legitimate operation still works after the repair?', a: 'Fetching the handbook and hours documents.' },
+  ],
+  beyond: `<p>Mapping (stated in the slides): <strong>CWE-918</strong>. OWASP lists SSRF under <strong>A01:2025</strong> Broken Access Control; in 2021 it was <strong>A10:2021</strong> (A10:2025 is a different category).</p>`,
 };
 
 export async function render(body, topic) {

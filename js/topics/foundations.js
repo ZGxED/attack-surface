@@ -256,22 +256,18 @@ const controls = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Exit ticket</h3>
-    <p>Pick one web application you used today and write four lines: one valuable <b>asset</b>, one <b>trust boundary</b>, one plausible <b>threat</b>, one <b>control</b> that reduces the risk.</p>
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Easy to mix up</h3>
-    ${mistakes([
+  mistakes: [
       ['Threat vs vulnerability', 'The threat is who/what can cause harm; the vulnerability is the weakness they use.'],
       ['Vulnerability vs risk', 'The weakness exists either way; risk depends on likelihood and on the asset’s impact.'],
       ['Authentication vs authorization', '“Who are you?” vs “May you do this to this object?”.'],
       ['Hidden field = trusted', 'Anything from the browser is untrusted at the server, hidden or not.'],
       ['More of the same check = depth', 'Depth means different layers against different failures.'],
-    ])}
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Discussion</h3>
-    <ul>
-      <li>Which failure would affect students most during registration week: reading another profile, changing grades, a day offline, or passwords sent unencrypted? (More than one answer can be good: it depends on asset, users, timing and impact.)</li>
-      <li>What part of a web application do you trust most, and what evidence would change your answer?</li>
-    </ul>`,
+  ],
+  questions: [
+      { q: 'Which failure would affect students most during registration week: reading another profile, changing grades, a day offline, or passwords sent unencrypted?', a: 'More than one answer can be good: it depends on the asset, the users, the timing and the impact. During registration week, availability (a day offline) hits everyone at once; changed grades are an integrity failure.', suggested: true },
+      { q: 'What part of a web application do you trust most, and what evidence would change your answer?', a: 'There is no single answer; the point is to name the evidence. Trust server-side checks you can verify, never browser-controlled data, and change your answer if a check can be bypassed.', suggested: true },
+      { q: 'Exit ticket: for one web app you used today, write one asset, one trust boundary, one plausible threat and one control.', a: 'Example for a food-delivery app: <i>asset</i>: saved payment tokens; <i>boundary</i>: the app server → the payment service; <i>threat</i>: an attacker reading another customer’s order history; <i>control</i>: server-side authorization on every order request.', suggested: true },
+  ],
 };
 
 export async function render(body, topic) {

@@ -395,9 +395,7 @@ sudo clevis luks bind -d /dev/sda2 sss '{"t":2,"pins":{"tang":{…},"tpm2":{}}}'
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Easy to mix up</h3>
-    ${mistakes([
+  mistakes: [
       ['“Changing my passphrase re-encrypts the disk”', 'Only the master key’s wrapping in one slot changes.'],
       ['“The header is secret”', 'It is plaintext: salts, iterations, the wrapped MK and the digest are all readable.'],
       ['“A good KDF saves a weak passphrase”', 'It only slows each guess. “summer2026” is still near the top of every list.'],
@@ -405,9 +403,9 @@ const deep = {
       ['“Deleting a slot is enough”', 'The key material must be overwritten; the AF-splitter makes partial overwrites enough.'],
       ['“FDE protects a running laptop”', 'Once unlocked, data is readable. FDE protects data at rest (stolen, powered off).'],
       ['“Tang knows my key”', 'Tang only performs ECDH on a blinded value; K is derived on the client.'],
-    ])}
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">LUKS2 JSON, abridged</h3>
-    ${code(`"keyslots": { "0": {
+  ],
+  noQuestions: 'The lecture ends without discussion questions. Try the reveal questions on other lectures, or the summary on slide 55.',
+  beyond: `<h4>LUKS2 JSON, abridged <span class="qa-ref">slide 25</span></h4>${code(`"keyslots": { "0": {
     "type": "luks2", "key_size": 32,
     "kdf": { "type": "argon2id", "time": 4, "memory": 235980, "cpus": 2, "salt": "z6vz4xK7cjan92r…" },
     "af":  { "type": "luks1", "stripes": 4000, "hash": "sha256" },

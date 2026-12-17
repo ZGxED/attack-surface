@@ -539,9 +539,7 @@ const verify = {
 
 // ---------------------------------------------------------------- deep dive
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Reasoning mistakes the exam likes</h3>
-    ${mistakes([
+  mistakes: [
       ['“The quote caused an error, so it’s SQLi.”', 'An error is a discovery clue. Confirmation needs a repeatable true/false difference you can explain with the executed SQL.'],
       ['“We hid the errors, so it’s fixed.”', 'Quiet errors remove one information channel. The query is still built by gluing strings, and boolean inference still works.'],
       ['“We call prepare(), so it’s safe.”', 'Preparing an already-interpolated string changes nothing. The value must be bound, not concatenated.'],
@@ -551,24 +549,22 @@ const deep = {
       ['“Results changed after the fix, so the fix broke search.”', 'Different results can be legitimate. Check the search contract: substrings, quotes, wildcards.'],
       ['“The login bypass logs you in as admin.”', 'The handler takes the first returned row. With OR 1=1 that is whoever comes first, not necessarily admin.'],
       ['“Parameterized means the data is protected.”', 'A safe query can still return the wrong person’s rows. Who may read which record is access control, sheet F.'],
-    ])}
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Details worth knowing</h3>
-    <div class="table-wrap"><table class="table">
+  ],
+  questions: [
+      { q: 'Which SQL value in a real application is easiest to parameterize correctly?', a: 'Ordinary values inside WHERE, INSERT and UPDATE, such as a username, search text, a numeric id or a date: they go in a placeholder and are bound as data.', ref: 'slide 15', suggested: true },
+      { q: 'Which structural choice would still need an allow list?', a: 'Structure that cannot be bound: a column or table name chosen by application logic, or ASC versus DESC.', ref: 'slide 15', suggested: true },
+      { q: 'What evidence would convince you the repair is complete?', a: 'Both halves: the exact original input, reaching the repaired handler with valid session state, no longer produces the SQL effect, <b>and</b> normal use still works (login, the ali search, names with quotes, intended wildcards).', ref: 'slides 20–21', suggested: true },
+  ],
+  beyond: `<div class="table-wrap"><table class="table">
       <tbody>
-        <tr><td><strong>Comments in MySQL/MariaDB</strong></td><td><code>#</code> comments to the end of the line. <code>--</code> needs whitespace after it. In a URL, <code>#</code> must be sent as <code>%23</code> or the browser treats it as a fragment.</td></tr>
-        <tr><td><strong>Precedence</strong></td><td><code>AND</code> binds tighter than <code>OR</code>. That is why <code>' OR '1'='1</code> in both fields works without a comment.</td></tr>
-        <tr><td><strong>ORDER BY counting</strong></td><td>Success at N means at least N output columns. A confirmed out-of-range error at N+1 means exactly N, for that fixed query.</td></tr>
-        <tr><td><strong>Missing output</strong></td><td>If UNION rows don’t appear, consider pagination, type conversion or how the app handles results before concluding anything.</td></tr>
-        <tr><td><strong>LIKE after binding</strong></td><td><code>%</code> and <code>_</code> are still wildcards inside a bound pattern. Handle intended wildcard behaviour explicitly.</td></tr>
-        <tr><td><strong>Real authentication</strong></td><td>Parameterized account lookup, then verify the stored password <em>hash</em> in application code. Never compare passwords in SQL.</td></tr>
+        <tr><td><strong>Comments in MySQL/MariaDB</strong> <span class="qa-ref">slide 7</span></td><td><code>#</code> comments to the end of the line. <code>--</code> needs whitespace after it. In a URL, <code>#</code> must be sent as <code>%23</code> or the browser treats it as a fragment.</td></tr>
+        <tr><td><strong>Precedence</strong> <span class="qa-ref">slide 5</span></td><td><code>AND</code> binds tighter than <code>OR</code>. That is why <code>' OR '1'='1</code> in both fields works without a comment.</td></tr>
+        <tr><td><strong>ORDER BY counting</strong> <span class="qa-ref">slide 9</span></td><td>Success at N means at least N output columns. A confirmed out-of-range error at N+1 means exactly N, for that fixed query.</td></tr>
+        <tr><td><strong>Missing output</strong> <span class="qa-ref">slide 9</span></td><td>If UNION rows don’t appear, consider pagination, type conversion or how the app handles results before concluding anything.</td></tr>
+        <tr><td><strong>LIKE after binding</strong> <span class="qa-ref">slides 14–15</span></td><td><code>%</code> and <code>_</code> are still wildcards inside a bound pattern. Handle intended wildcard behaviour explicitly.</td></tr>
+        <tr><td><strong>Real authentication</strong> <span class="qa-ref">slide 7</span></td><td>Parameterized account lookup, then verify the stored password <em>hash</em> in application code. Never compare passwords in SQL.</td></tr>
       </tbody>
-    </table></div>
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Questions from the lecture</h3>
-    <ul>
-      <li>Which SQL value in a real application is easiest to parameterize correctly?</li>
-      <li>Which structural choice would still need an allow-list?</li>
-      <li>What evidence would convince you the repair is complete?</li>
-    </ul>`,
+    </table></div>`,
 };
 
 export async function render(body, topic) {

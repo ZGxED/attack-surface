@@ -314,22 +314,23 @@ const verify = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Discussion questions with answers</h3>
-    ${mistakes([
-      ['RQ8-01: What would you need before claiming a framework exploit?', 'Evidence of an actual exploit (e.g. code execution) for this deployment. A version string only supports identification.'],
-      ['RQ8-03: Does hiding SQL errors repair injection?', 'No. It changes disclosure; the unsafe query may still run. Prepared statements repair it.'],
-      ['RQ8-06: Does disabling listing prevent a known-file GET?', 'No. <code>Options -Indexes</code> addresses <code>GET /backup/</code>, not <code>GET /backup/ProductTemplate.java.bak</code>.'],
-      ['RQ8-11: Does a generic 400 verify the 500 handler?', 'No. Validation failures and unexpected exceptions are different paths; test the 500 with a controlled failure.'],
-    ])}
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Exit task</h3>
-    <ol>
-      <li>State one observed disclosure (or label it documented/predicted).</li>
-      <li>Name its responsible layer and a matching repair.</li>
-      <li>Specify one negative test and one legitimate-use control.</li>
-      <li>State what your evidence does not yet establish.</li>
-    </ol>
-    <p>Mapping: OWASP <strong>A02:2025</strong> Security Misconfiguration (historically A05:2021).</p>`,
+  mistakes: [
+      ['“A stack trace proves an exploit”', 'It proves disclosure of internal details, not code execution.'],
+      ['“robots.txt hides /backup”', 'robots.txt is crawler guidance, not access control.'],
+      ['“<code>-Indexes</code> stops the backup download”', 'Listing exposes names; a known-file request still returns the bytes.'],
+      ['“A leaked password means database access”', 'It proves credential disclosure, not that the database accepts it or is reachable.'],
+      ['“Hiding the error fixes the cause”', 'Hiding an error never repairs the flaw that caused it.'],
+      ['“I edited the config, so the server is fixed”', 'Only a real request to the live server shows what users receive.'],
+      ['“A scanner says a header is missing, so we are vulnerable”', 'It proves the header is absent, not that an attack works on this app.'],
+  ],
+  questions: [
+      { q: 'What would you need before claiming a framework exploit?', a: 'Evidence of an actual exploit (e.g. code execution) for this deployment. A version string only supports identification.', ref: 'RQ8-01' },
+      { q: 'Does hiding SQL errors repair injection?', a: 'No. It changes disclosure; the unsafe query may still run. Prepared statements repair it.', ref: 'RQ8-03' },
+      { q: 'Does disabling listing prevent a known-file GET?', a: 'No. <code>Options -Indexes</code> addresses <code>GET /backup/</code>, not <code>GET /backup/ProductTemplate.java.bak</code>.', ref: 'RQ8-06' },
+      { q: 'Does a generic 400 verify the 500 handler?', a: 'No. Validation failures and unexpected exceptions are different paths; test the 500 with a controlled failure.', ref: 'RQ8-11' },
+      { q: 'Exit task: state one observed disclosure, its responsible layer and a matching repair, one negative test and one legitimate-use control, and what your evidence does not yet establish.', a: 'Example: <i>observed</i>: <code>productId=example</code> returns a stack trace with the framework version. <i>Layer</i>: application error handling. <i>Repair</i>: validate the id (generic 400) and a request-boundary handler (generic 500 + reference, details in a protected log). <i>Negative test</i>: the malformed id shows no trace. <i>Legitimate use</i>: a valid id still shows the product. <i>Not established</i>: any code execution.', suggested: true },
+  ],
+  beyond: `<p>Mapping (stated in the slides): OWASP <strong>A02:2025</strong> Security Misconfiguration (historically A05:2021).</p>`,
 };
 
 export async function render(body, topic) {

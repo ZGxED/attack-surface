@@ -312,23 +312,20 @@ const verify = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Common reasoning mistakes</h3>
-    ${mistakes([
+  mistakes: [
       ['“Logged in” means allowed', 'Authentication does not grant permission for every object.'],
       ['A changed ID or HTTP 200 proves it', 'Only private data reaching the wrong identity proves it.'],
       ['The prepared statement handles it', 'It decides grammar, not who may read the rows.'],
       ['A UUID fixes it', 'An unguessable reference still needs an authorization decision.'],
       ['The Admin cookie says so', 'A client cookie is not a trusted role source.'],
       ['The retest was denied, so it’s fixed', 'An expired session during retesting does not prove the ownership repair.'],
-    ])}
-    <p>Always explain the <strong>identity, requested action, target object and actual outcome</strong>.</p>
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Discussion questions</h3>
-    <ul>
-      <li>Why can <code>findUser</code> show Sara’s public directory entry while Ali’s request for Sara’s private grades must fail?</li>
-      <li>What changes if a tutor may read grades only for an assigned class?</li>
-    </ul>
-    <p>Mapping: OWASP <strong>A01:2021</strong> and <strong>A01:2025</strong> Broken Access Control.</p>`,
+  ],
+  after: `<p>Always explain the <strong>identity, requested action, target object and actual outcome</strong>.</p>`,
+  questions: [
+      { q: 'Why can <code>findUser</code> show Sara’s public directory entry while Ali’s request for Sara’s private grades must fail?', a: 'The directory entry is public data that the feature is meant to show; public records may legitimately be readable. Private grades need an authorization decision: identity (Ali) + action (read) + object (Sara’s record) is denied under the self-only rule.', suggested: true },
+      { q: 'What changes if a tutor may read grades only for an assigned class?', a: 'The policy changes, so the matrix changes: define a separate tutor permission, enforce on the server that the record belongs to a student in the tutor’s assigned class, and test both allow and deny cases. It is not an automatic entitlement.', suggested: true },
+  ],
+  beyond: `<p>Mapping (stated in the slides): OWASP <strong>A01:2021</strong> and <strong>A01:2025</strong> Broken Access Control.</p>`,
 };
 
 export async function render(body, topic) {

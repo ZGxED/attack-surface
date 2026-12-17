@@ -419,21 +419,18 @@ const layers = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Six reasoning mistakes from the lecture</h3>
-    ${mistakes([
+  mistakes: [
       ['Echo = execution', 'Seeing your text reflected is only a lead, not a finding.'],
       ['One payload everywhere', 'The context decides the syntax a proof needs.'],
       ['DOM means “the server never sees it”', 'The defining flaw is the browser-side transformation, wherever the source came from.'],
       ['Encode input once', 'Encode at each output sink, for that sink’s context.'],
       ['CSP is the fix', 'CSP is a containment layer, not the root-cause repair.'],
       ['No same-path retest', 'A patch claim without the original failing test is unproven.'],
-    ])}
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Questions from the lecture</h3>
-    <ul>
-      <li>Which evidence would make you change an XSS classification?</li>
-      <li>When is changing the sink safer than trying to encode the same value correctly?</li>
-    </ul>`,
+  ],
+  questions: [
+      { q: 'Which evidence would make you change an XSS classification?', a: 'Evidence about the data’s journey: whether the value is stored and served later (stored), whether the current server response contains it (reflected), or whether browser-side code moves it from a source into a dangerous sink (DOM). Re-running after a refresh alone does not prove storage.', suggested: true },
+      { q: 'When is changing the sink safer than trying to encode the same value correctly?', a: 'When the value should simply be text: use <code>textContent</code> / <code>createTextNode</code> instead of <code>innerHTML</code>. A safe API beats clever escaping, and avoids choosing the wrong encoder for the context.', suggested: true },
+  ],
 };
 
 export async function render(body, topic) {

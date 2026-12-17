@@ -311,22 +311,19 @@ const verify = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Common discovery mistakes</h3>
-    ${mistakes([
+  mistakes: [
       ['Treating a search snippet as current proof', 'The index is a historical copy.'],
       ['Treating crawler output as complete coverage', 'Crawlers miss everything unlinked.'],
       ['Treating one status code as “found”', 'Compare status, size, words and lines with a measured miss.'],
       ['Running a giant list before measuring a miss', 'Baseline first, then a small list.'],
       ['Following redirects or new hosts beyond scope', 'Stop and record instead.'],
       ['Saving noisy output without commands or interpretation', 'Keep the evidence triple for every row.'],
-    ])}
-    <p><strong>Discovery is a sequence of hypotheses. Each tool should answer one question at a time.</strong></p>
-    <h3 style="font-size:1.5rem;margin:2rem 0 1rem">Discussion</h3>
-    <ul>
-      <li>Which stage gives you the most confidence: search, crawl, fuzz or verify?</li>
-      <li>What evidence would make you move from one stage to the next?</li>
-    </ul>`,
+  ],
+  after: `<p><strong>Discovery is a sequence of hypotheses. Each tool should answer one question at a time.</strong></p>`,
+  questions: [
+      { q: 'Which stage gives you the most confidence: search, crawl, fuzz or verify?', a: 'Verify: a manual replay compared with a known miss is the only stage that confirms something. Search, crawl and fuzz produce leads; none turns a clue into a finding by itself.', suggested: true },
+      { q: 'What evidence would make you move from one stage to the next?', a: 'A recorded, in-scope lead: an indexed clue worth checking, crawled paths and parameters (plus the gaps a crawler can’t see), then a standout response that differs from the known miss, always inside written scope and the stop rules.', suggested: true },
+  ],
 };
 
 export async function render(body, topic) {

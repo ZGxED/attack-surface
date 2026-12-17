@@ -319,17 +319,24 @@ const verify = {
 };
 
 const deep = {
-  html: `
-    <h3 style="font-size:1.5rem;margin:.5rem 0 1rem">Review cases with answers</h3>
-    ${mistakes([
-      ['RQ9-05: Two verifiers differ but both accept the same password. Why?', 'Different random <b>salts</b>. <code>password_verify</code> reads each salt from its own string.'],
-      ['RQ9-06: A wrong password triggers a rehash. What failed?', 'The code rehashed before (or without) a successful <code>password_verify</code>. Verify first, then rehash.'],
-      ['RQ9-09: A routine rehash and a password change both store a new verifier. How do they differ?', 'A rehash keeps the <b>same password</b> under a new policy; a password change replaces the secret (and, under our policy, should revoke sessions).'],
-      ['RQ9-10: A redirect follows an HTTP credential POST. What was protected?', 'Nothing for that request: the password was already sent in the clear.'],
-      ['Why is the repaired Argon2id fixture still guessed?', '<code>welcome</code> is on the candidate list. Cost slows guessing; it can’t make a weak password strong.'],
-      ['Why doesn’t valid HTTPS prove safe password storage?', 'HTTPS covers the connection up to TLS termination only. Storage is a separate control with separate evidence.'],
-    ])}
-    <p>Mapping: OWASP <strong>A04:2025</strong> Cryptographic Failures (historically A02:2021).</p>`,
+  mistakes: [
+      ['“Base64 hides the password”', 'Base64 only changes the format: anyone can decode it.'],
+      ['“SHA-256 is enough for passwords”', 'It is fast and general-purpose. Passwords need a salted verifier with resource cost.'],
+      ['“The salt must be secret”', 'Salts are not secret; they stop shared precomputed work.'],
+      ['“Hash the submitted password and compare strings”', 'Every hash gets a new salt. Use <code>password_verify()</code> with the stored string.'],
+      ['“Rehash first, then verify”', 'Verify first; rehash only after a correct password.'],
+      ['“Rate limits stop offline guessing”', 'Offline guessing makes no login request at all.'],
+      ['“The form action is HTTPS, so the HTTP login page is fine”', 'The page itself can be altered before submission.'],
+  ],
+  questions: [
+      { q: 'Two verifiers differ but both accept the same password. Why?', a: 'Different random <b>salts</b>. <code>password_verify</code> reads each salt from its own string.', ref: 'RQ9-05' },
+      { q: 'A wrong password triggers a rehash. What failed?', a: 'The code rehashed before (or without) a successful <code>password_verify</code>. Verify first, then rehash.', ref: 'RQ9-06' },
+      { q: 'A routine rehash and a password change both store a new verifier. How do they differ?', a: 'A rehash keeps the <b>same password</b> under a new policy; a password change replaces the secret (and, under our policy, should revoke sessions).', ref: 'RQ9-09' },
+      { q: 'A redirect follows an HTTP credential POST. What was protected?', a: 'Nothing for that request: the password was already sent in the clear.', ref: 'RQ9-10' },
+      { q: 'Why is the repaired Argon2id fixture still guessed?', a: '<code>welcome</code> is on the candidate list. Cost slows guessing; it can’t make a weak password strong.', suggested: true },
+      { q: 'Why doesn’t valid HTTPS prove safe password storage?', a: 'HTTPS covers the connection up to TLS termination only. Storage is a separate control with separate evidence.', suggested: true },
+  ],
+  beyond: `<p>Mapping (stated in the slides): OWASP <strong>A04:2025</strong> Cryptographic Failures (historically A02:2021).</p>`,
 };
 
 export async function render(body, topic) {
