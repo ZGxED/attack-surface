@@ -1,6 +1,7 @@
 // Sheet: Full disk encryption and key management, LUKS (Lecture 12). Crypto corner.
 import { buildSheet, note, code, mistakes } from '../lib/sheet.js';
 import { $, $$, esc } from '../lib/util.js';
+import { hardIdeas } from './luks-ideas.js';
 
 const OWNER = { kind: 'student', name: 'Laptop owner' };
 const THIEF = { kind: 'attacker', name: 'Thief' };
@@ -403,9 +404,16 @@ const deep = {
       ['Two KDFs, same job?', 'KDF #1 derives the key that unwraps the MK; KDF #2 (PBKDF2) checks the candidate MK against the stored digest.'],
       ['“Deleting a slot is enough”', 'The key material must be overwritten; the AF-splitter makes partial overwrites enough.'],
       ['“FDE protects a running laptop”', 'Once unlocked, data is readable. FDE protects data at rest (stolen, powered off).'],
+      ['“I removed the old passphrase, so it is useless now”', 'An old <b>header backup</b> still contains the old slot, and the old passphrase opens it. Protect the backup. But do keep one: a damaged header means the data is lost, even with the right passphrase.'],
+      ['“A token replaces the key slot”', 'A token only says where to get a passphrase (TPM, FIDO2, Tang). The key slot still does the unlocking.'],
       ['“Tang knows my key”', 'Tang only performs ECDH on a blinded value; K is derived on the client.'],
   ],
-  noQuestions: 'The lecture ends without discussion questions. Try the reveal questions on other lectures, or the summary on slide 55.',
+questions: [
+      { q: 'Why can you change a LUKS password in seconds, even on a 4 TB disk?', a: 'Only the small encrypted copy of the master key in your slot changes. The data stays as it is.', ref: 'lecture notes' },
+      { q: 'The salt is stored in plain view. Why is that not a problem?', a: 'Its job is to make every slot different, so prepared tables do not work. It does this even when the attacker knows it.', ref: 'lecture notes' },
+      { q: 'You enter a wrong passphrase. How does LUKS know it is wrong?', a: 'Decrypting with a wrong key gives garbage, not an error. LUKS computes the digest of the candidate master key and sees that it does not match the stored one.', ref: 'lecture notes' },
+      { q: 'You converted a LUKS1 disk to LUKS2. Is it now protected by Argon2id?', a: 'Not yet. The old slots still use PBKDF2. Add a new passphrase (it will use Argon2id), test it, then remove the old slot.', ref: 'lecture notes' },
+  ],
   beyond: `<h4>LUKS2 JSON, abridged <span class="qa-ref">slide 25</span></h4>${code(`"keyslots": { "0": {
     "type": "luks2", "key_size": 32,
     "kdf": { "type": "argon2id", "time": 4, "memory": 235980, "cpus": 2, "salt": "z6vz4xK7cjan92r…" },
@@ -419,6 +427,7 @@ export async function render(body, topic) {
   buildSheet(body, topic, {
     journey,
     tryIt,
+    after: [hardIdeas],
     exam: [fde, hierarchy, kdf, format, hidden, practice],
     deep,
     memory: 'One master key locks the disk; each passphrase only wraps it. The header is public, so a slow KDF and a strong passphrase do the guarding.',

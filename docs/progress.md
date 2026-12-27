@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-17
+Last updated: 2026-12-27
 
 ## Now
 **v2 is live** (all 12 sheets). XSS has Stored / Reflected / DOM diagrams; SQLi has Login bypass / UNION / Boolean scenarios. Content checked against the professor's notes. A practice question bank is live for all lectures except L4 (38 questions). From the roadmap: Connections page + per-sheet block, an Inspector (request / response / server log tabs) on the L6–L8 diagrams, and a self-rating (“How sure are you?”) feeding the map and the review page. Not done: exam simulation (blocked), full attack labs, spaced repetition.
@@ -31,6 +31,10 @@ Last updated: 2026-12-17
 | Disk encryption (LUKS) | 12 | done (unlock, stolen laptop, Argon2id) | done (real PBKDF2 key slots: add/change/kill) | done | done | no |
 
 ## Changelog
+
+- **2026-12-27, LUKS sheet.** New open section "See the hard ideas" below the lab (`js/topics/luks-ideas.js`, via `after` in `buildSheet`): one key vs two, guessing race (PBKDF2 / battery / Argon2id), anti-forensic splitter, hidden volume, Tang and Clevis. Rules in `js/lib/luksmath.js`, tested. The Deep dive now has the four "Check yourself" questions from the lecture notes and two more common mistakes (old header backup, tokens).
+
+- **2026-12-27, all modes compared.** Two open sections at the top of the Modes sheet (`js/topics/modes-compare.js`, via the new optional `before` in `buildSheet`). (1) Block cipher vs stream cipher: same message through both, a short message, a flipped bit. (2) All modes: animated wiring for ECB, CBC, CBC-CTS, XTS, CFB, OFB, CTR and GCM, grouped as "message goes through AES" / "AES only makes a keystream"; five tests run on every mode; one table. Results are computed by `js/lib/aesmodes.js` and checked against OpenSSL (`npm test`). CFB and OFB are only named in the lecture; GCM is extra and labelled so. Slide 25 says CTS takes the *leftmost* b − s bits of C(N−1); the drawing follows the figure on slide 23 (zeros, then XOR), where the *end* of that block is reused.
 
 - **2026-12-17, review fixes.** Corrected four answers to match the lecture notes: L10 SSRF (repair = no redirect following + server-side catalog, checking input and response), L7 ("password guessing", not "brute force"), L11 (ECB only for one-block data such as a key), Ch17 alert question (distractors now from Ch17 only). Added 9 TLS questions for checklist items 4, 16, 24, 29, 30, 32, 34, 36, 40, so all 43 items now have a question (TLS 45, total 140). Fixed stacked change handlers on the plan page.
 

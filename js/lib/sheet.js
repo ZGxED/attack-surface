@@ -33,9 +33,16 @@ export function renderSheetShell(main, topic) {
   return $('.sheet-body', main);
 }
 
+const openSection = (s) => `<section class="block" id="sec-${s.id}" aria-labelledby="b-${s.id}">
+      <div class="block-head"><h2 id="b-${s.id}">${s.title}</h2><span class="level level--easy">everyone</span><span class="aside">${s.aside}</span></div>
+      ${s.html}
+    </section>`;
+
 /**
  * spec = {
  *   journey: see journey.js: the request drawn hop by hop, normal / attack / fixed, with speech bubbles
+ *   before: [{ id, title, aside, html, mount?(el) }],   // optional: open sections above the journey
+ *   after:  same as before, but below Try it
  *   tryIt:  { intro?, html, mount?(el) },
  *   exam:   [{ key, title, sub, html, mount?(el) }],   // Observe, Explain, Repair, Verify
  *   deep:   { html, mount?(el) },
@@ -44,7 +51,9 @@ export function renderSheetShell(main, topic) {
  */
 export function buildSheet(body, topic, spec) {
   const steps = spec.exam;
+  const before = spec.before || [], after = spec.after || [];
   body.innerHTML = `
+    ${before.map(openSection).join('')}
     <section class="block" aria-labelledby="b-journey">
       <div class="block-head"><h2 id="b-journey">Follow the request</h2><span class="level level--easy">everyone</span><span class="aside">${spec.journey.aside || 'The normal way first, then the attack, then the fix'}</span></div>
       ${spec.journey.variants ? `<div class="j-variants">
@@ -59,6 +68,7 @@ export function buildSheet(body, topic, spec) {
       <div class="block-head"><h2 id="b-try">Try it yourself</h2><span class="level level--easy">everyone</span><span class="aside">${spec.tryIt.intro || 'Follow the steps, nothing can break'}</span></div>
       <div class="try-body">${spec.tryIt.html}</div>
     </section>
+    ${after.map(openSection).join('')}
 
     <details class="fold block" data-fold="exam">
       <summary><h2>For the exam</h2><span class="level level--exam">lecture ${topic.lecture}</span><span class="aside">${steps.map((x) => x.title).join(' → ')}, in the order of the slides</span><span class="chev" aria-hidden="true">+</span></summary>
@@ -117,6 +127,7 @@ export function buildSheet(body, topic, spec) {
   } else {
     mountJourney($('.journey-wrap', body), spec.journey);
   }
+  [...before, ...after].forEach((s) => s.mount?.($(`#sec-${s.id}`, body)));
   spec.tryIt.mount?.($('.try-body', body));
 
   // Labs inside folded sections start only when first opened.

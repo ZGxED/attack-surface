@@ -1,6 +1,7 @@
 // Sheet: Block cipher modes of operation (Lecture 11). Crypto corner.
 import { buildSheet, note, code, mistakes } from '../lib/sheet.js';
 import { $, $$, esc } from '../lib/util.js';
+import { blockVsStream, allModes } from './modes-compare.js';
 
 // ------------------------------------------------------------- bytes for the bit-flip story
 // "Pay $100" under CTR. The keystream is a fixed illustrative one, so every number on the page agrees.
@@ -375,6 +376,7 @@ const deep = {
 
 export async function render(body, topic) {
   buildSheet(body, topic, {
+    before: [blockVsStream, allModes],
     journey,
     tryIt,
     exam: [ecb, cbc, ctr, xts, compare],
